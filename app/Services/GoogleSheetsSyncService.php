@@ -212,8 +212,8 @@ class GoogleSheetsSyncService
         $customerUpserts = [];
 
         foreach ($companyRows as $row) {
-            $displayCode = trim((string) ($row[0] ?? ''));
-            $customerCode = strtoupper(trim((string) ($row[1] ?? '')));
+            $customerCode = strtoupper(trim((string) ($row[0] ?? '')));
+            $displayCode = $customerCode;
             $name = trim((string) ($row[2] ?? ''));
 
             if ($customerCode === '' || $name === '') {
@@ -270,6 +270,13 @@ class GoogleSheetsSyncService
                     'updated_at',
                 ]
             );
+        }
+
+        $validCodes = array_keys($customerUpserts);
+        if (!empty($validCodes)) {
+            Customer::whereNotIn('customer_code', $validCodes)
+                ->whereNotIn('id', DB::table('visits')->whereNotNull('customer_id')->select('customer_id'))
+                ->delete();
         }
 
         $customerIdByCode = Customer::whereNotNull('customer_code')
