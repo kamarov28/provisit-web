@@ -34,6 +34,7 @@
         customers = [],
         salesUsers = [],
         supportMarketingUsers = [],
+        sheetsLastSync = null,
         filters = {},
         authUser = null
     } = $props();
@@ -890,6 +891,7 @@
         {principals}
         {customers}
         {salesUsers}
+        {sheetsLastSync}
     />
 </div>
 

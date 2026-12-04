@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\CustomerPic;
 use App\Models\Product;
+use App\Services\GoogleSheetsSyncService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 class MasterDataController extends Controller
 {
@@ -95,5 +98,37 @@ class MasterDataController extends Controller
         return redirect()
             ->route('visits.index')
             ->with('success', "Produk {$product->catalogue} berhasil ditambahkan.");
+    }
+
+    public function syncSheets(Request $request, GoogleSheetsSyncService $syncService)
+    {
+        $lock = Cache::lock('provisit_google_sheets_sync_lock', 180);
+
+        if (!$lock->get()) {
+            return back()->withErrors([
+                'sync' => 'Proses sinkronisasi Google Sheets sedang berjalan. Silakan tunggu beberapa detik.',
+            ]);
+        }
+
+        try {
+            $actor = $request->user()?->initial ?: ($request->user()?->name ?: 'manual');
+            $summary = $syncService->syncAll("manual:{$actor}");
+
+            $msg = "Sync Google Sheets selesai ({$summary['duration_seconds']} dtk): "
+                . "{$summary['products_synced']} produk, "
+                . "{$summary['customers_synced']} customer, "
+                . "{$summary['pics_synced']} PIC.";
+
+            return redirect()
+                ->route('visits.index')
+                ->with('success', $msg);
+        } catch (Throwable $e) {
+            report($e);
+            return back()->withErrors([
+                'sync' => 'Gagal sinkronisasi Google Sheets: ' . $e->getMessage(),
+            ]);
+        } finally {
+            $lock->release();
+        }
     }
 }

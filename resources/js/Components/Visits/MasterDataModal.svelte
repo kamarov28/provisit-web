@@ -1,16 +1,18 @@
 <script>
-    import { X, Building2, UserPlus, PackagePlus, CheckCircle2, AlertCircle } from '@lucide/svelte';
+    import { X, Building2, UserPlus, PackagePlus, CheckCircle2, AlertCircle, RefreshCw } from '@lucide/svelte';
     import { router } from '@inertiajs/svelte';
 
     let {
         customers = [],
         principals = [],
-        salesUsers = []
+        salesUsers = [],
+        sheetsLastSync = null
     } = $props();
 
     let isOpen = $state(false);
     let activeTab = $state('customer'); // 'customer' | 'pic' | 'product'
     let isSubmitting = $state(false);
+    let isSyncing = $state(false);
     let errorMsg = $state('');
     let successMsg = $state('');
 
@@ -59,6 +61,30 @@
 
     function close() {
         isOpen = false;
+    }
+
+    function triggerSheetsSync() {
+        if (isSyncing) return;
+        errorMsg = '';
+        successMsg = '';
+        isSyncing = true;
+
+        router.post('/master/sync-sheets', {}, {
+            preserveScroll: true,
+            onSuccess: (page) => {
+                isSyncing = false;
+                const s = page?.props?.sheetsLastSync;
+                if (s) {
+                    successMsg = `Sync selesai (${s.duration_seconds} dtk): ${s.products_synced} produk, ${s.customers_synced} customer, ${s.pics_synced} PIC.`;
+                } else {
+                    successMsg = 'Sinkronisasi Google Sheets berhasil diperbarui.';
+                }
+            },
+            onError: (err) => {
+                isSyncing = false;
+                errorMsg = Object.values(err)[0] || 'Gagal melakukan sinkronisasi Google Sheets.';
+            }
+        });
     }
 
     function submitCustomer(e) {
@@ -166,10 +192,33 @@
             <div class="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                     <h3 class="text-sm sm:text-base font-bold text-slate-900">Quick Master Data</h3>
-                    <p class="text-[11px] sm:text-xs text-slate-400 truncate">Tambah Customer, PIC Pelanggan, atau Katalog Produk baru</p>
+                    <p class="text-[11px] sm:text-xs text-slate-400 truncate">Sync otomatis dari Google Sheets atau tambah manual</p>
                 </div>
                 <button type="button" onclick={close} class="p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0">
                     <X class="w-4 h-4" />
+                </button>
+            </div>
+
+            <!-- Google Sheets One-Way Sync Bar -->
+            <div class="px-4 sm:px-6 py-2.5 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between gap-3">
+                <div class="min-w-0 text-[11px]">
+                    <div class="font-semibold text-slate-700">Google Sheets Sync (Harian 02:00 WIB)</div>
+                    <div class="text-slate-500 truncate">
+                        {#if sheetsLastSync}
+                            Terakhir: {sheetsLastSync.synced_at_formatted} ({sheetsLastSync.products_synced} produk, {sheetsLastSync.customers_synced} cust)
+                        {:else}
+                            Belum pernah disinkronkan via web
+                        {/if}
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    onclick={triggerSheetsSync}
+                    disabled={isSyncing}
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-[11px] font-semibold shrink-0 transition-colors cursor-pointer"
+                >
+                    <RefreshCw class="w-3.5 h-3.5 {isSyncing ? 'animate-spin' : ''}" />
+                    <span>{isSyncing ? 'Menyinkronkan...' : 'Sync Sekarang'}</span>
                 </button>
             </div>
 

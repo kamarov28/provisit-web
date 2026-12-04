@@ -44,5 +44,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/master/customers', [MasterDataController::class, 'storeCustomer'])->name('master.customers.store');
         Route::post('/master/customer-pics', [MasterDataController::class, 'storeCustomerPic'])->name('master.customer-pics.store');
         Route::post('/master/products', [MasterDataController::class, 'storeProduct'])->name('master.products.store');
+        Route::post('/master/sync-sheets', [MasterDataController::class, 'syncSheets'])->name('master.sync-sheets');
     });
 });
