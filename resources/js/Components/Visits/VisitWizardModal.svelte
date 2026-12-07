@@ -67,7 +67,7 @@
 
     const timeOptions = [];
     for (let h = 0; h < 24; h++) {
-        for (let m of [0, 15, 30, 45]) {
+        for (let m of [0, 30]) {
             timeOptions.push(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
         }
     }
@@ -811,11 +811,14 @@
                                     bind:value={formStartTime}
                                     class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-slate-400 bg-white"
                                 >
+                                    {#if formStartTime && !timeOptions.includes(formStartTime)}
+                                        <option value={formStartTime}>{formStartTime}</option>
+                                    {/if}
                                     {#each timeOptions as t}
                                         <option value={t}>{t}</option>
                                     {/each}
                                 </select>
-                                <span class="text-[10px] text-slate-400 mt-1 block">Interval setiap 15 menit</span>
+                                <span class="text-[10px] text-slate-400 mt-1 block">Interval setiap 30 menit</span>
                             </div>
                         </div>
 
