@@ -9,6 +9,6 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('provisit:sync-sheets --source=scheduler')
-    ->dailyAt('02:00')
+    ->dailyAt('00:00')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping();

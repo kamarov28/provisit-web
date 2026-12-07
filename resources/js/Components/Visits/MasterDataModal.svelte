@@ -207,7 +207,7 @@
             <!-- Google Sheets One-Way Sync Bar -->
             <div class="px-4 sm:px-6 py-2.5 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between gap-3">
                 <div class="min-w-0 text-[11px]">
-                    <div class="font-semibold text-slate-700">Google Sheets Sync (Harian 02:00 WIB)</div>
+                    <div class="font-semibold text-slate-700">Google Sheets Sync (Harian 00:00 WIB)</div>
                     <div class="text-slate-500 truncate">
                         {#if sheetsLastSync}
                             Terakhir: {sheetsLastSync.synced_at_formatted} ({sheetsLastSync.products_synced} produk, {sheetsLastSync.customers_synced} cust)
