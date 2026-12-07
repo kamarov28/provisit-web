@@ -114,6 +114,7 @@ class VisitController extends Controller
                 ->get()->values()),
             'filters' => $request->only(['status', 'team', 'search']),
             'calendarIcsUrl' => \Illuminate\Support\Facades\URL::signedRoute('visits.calendar.ics'),
+            'sheetsLastSync' => \Illuminate\Support\Facades\Cache::get(\App\Services\GoogleSheetsSyncService::LAST_SYNC_CACHE_KEY),
         ]);
     }
 
