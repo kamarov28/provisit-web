@@ -521,6 +521,7 @@
                                         <span class="inline-block mt-0.5 text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-medium capitalize">
                                             {currentUser.role.replace('_', ' ')}
                                         </span>
+                                    {/if}
                                 </div>
                             </div>
                             <button
@@ -558,6 +559,7 @@
                                 <span>Keluar</span>
                             </button>
                         </div>
+                    {/if}
                 </div>
             </div>
         </div>
@@ -732,6 +734,7 @@
                             <RotateCcw class="w-3.5 h-3.5" />
                             <span class="hidden sm:inline">Reset</span>
                         </button>
+                    {/if}
                 </div>
 
                 {#if currentView === 'calendar'}
@@ -796,6 +799,7 @@
                             </div>
                         </div>
                     </div>
+                {/if}
             </div>
 
             <!-- Collapsible Advanced Filter Bar -->
@@ -878,6 +882,7 @@
                         />
                     </div>
                 </div>
+            {/if}
         </div>
 
         {#if currentView === 'calendar'}
@@ -890,6 +895,7 @@
                 onRescheduleVisit={handleRescheduleVisit}
                 {statusColor}
             />
+        {/if}
 
         {#if currentView === 'board'}
             <VisitBoardView
@@ -898,6 +904,7 @@
                 onStatusChange={handleBoardStatusChange}
                 {statusColor}
             />
+        {/if}
 
         {#if currentView === 'table'}
             <VisitTableView
@@ -907,6 +914,7 @@
                 onStatusChange={handleBoardStatusChange}
                 {statusColor}
             />
+        {/if}
 
         {#if currentView === 'analytics'}
             <VisitAnalyticsView
@@ -935,7 +943,6 @@
         {supportMarketingUsers}
         onOpenMaster={async (tab) => masterModal?.open(tab)}
     />
-    {/if}
 
     <MasterDataModal
         bind:this={masterModal}
@@ -946,4 +953,6 @@
     />
 </div>
 
-<ProfileModal bind:this={profileModal} authUser={currentUser} {visits} />
+{#if ProfileModal}
+    <ProfileModal bind:this={profileModal} authUser={currentUser} {visits} />
+    {/if}
