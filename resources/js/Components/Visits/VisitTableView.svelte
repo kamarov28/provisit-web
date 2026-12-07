@@ -88,7 +88,7 @@
                 {#if locked}
                     <div class="flex items-center gap-1.5 text-slate-600">
                         <CalendarIcon class="w-3.5 h-3.5 text-slate-400" />
-                        <span>{visit.visit_date} â€¢ {currentStartTime} WIB</span>
+                        <span>{visit.visit_date} • {currentStartTime} WIB</span>
                     </div>
                 {:else}
                     <div class="flex items-center gap-1.5">
