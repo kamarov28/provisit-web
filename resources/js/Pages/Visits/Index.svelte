@@ -35,6 +35,7 @@
         salesUsers = [],
         supportMarketingUsers = [],
         sheetsLastSync = null,
+        calendarIcsUrl = '/visits/calendar.ics',
         filters = {},
         authUser = null
     } = $props();
@@ -735,7 +736,7 @@
                     <div class="flex flex-wrap items-center justify-between sm:justify-start gap-2">
                         <div class="flex items-center gap-2">
                             <a
-                                href="/visits/calendar.ics"
+                                href={calendarIcsUrl}
                                 title="Download / Subscribe iCalendar (.ics)"
                                 class="px-2.5 py-1.5 text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 rounded-md text-slate-600 transition-colors"
                             >

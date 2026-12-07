@@ -113,6 +113,7 @@ class VisitController extends Controller
                 ->orderBy('id')
                 ->get()->values()),
             'filters' => $request->only(['status', 'team', 'search']),
+            'calendarIcsUrl' => \Illuminate\Support\Facades\URL::signedRoute('visits.calendar.ics'),
         ]);
     }
 
