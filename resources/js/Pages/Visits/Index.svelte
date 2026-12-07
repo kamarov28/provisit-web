@@ -445,9 +445,11 @@
         <!-- Row 1: Brand & Primary Actions + Account Dropdown -->
         <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs tracking-wider shadow-xs shrink-0">
-                    PV
-                </div>
+                <img
+                    src="/images/logo-prolabios.png"
+                    alt="Prolabios"
+                    class="h-8 w-auto object-contain shrink-0"
+                />
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="text-base font-semibold tracking-tight text-slate-900">PROvisit</h1>
