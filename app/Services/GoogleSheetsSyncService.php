@@ -96,7 +96,9 @@ class GoogleSheetsSyncService
 
         $plRows = $this->fetchRange($sheets, $pricelistId, 'PL_2026_DB!A1:Z');
         if (count($plRows) < 2) {
-            return ['products' => 0, 'principals' => 0];
+            Cache::forget('provisit:master:customers'); Cache::forget('provisit:master:principals'); Cache::forget('provisit:master:sales_users'); Cache::forget('provisit:master:support_users');
+
+        return ['products' => 0, 'principals' => 0];
         }
 
         $headers = $this->mapHeaders($plRows[0]);
@@ -193,6 +195,8 @@ class GoogleSheetsSyncService
                 ]
             );
         }
+
+        Cache::forget('provisit:master:customers'); Cache::forget('provisit:master:principals'); Cache::forget('provisit:master:sales_users'); Cache::forget('provisit:master:support_users');
 
         return [
             'products' => count($items),
@@ -355,6 +359,8 @@ class GoogleSheetsSyncService
                 $picsSynced++;
             }
         });
+
+        Cache::forget('provisit:master:customers'); Cache::forget('provisit:master:principals'); Cache::forget('provisit:master:sales_users'); Cache::forget('provisit:master:support_users');
 
         return [
             'customers' => count($companyItems),

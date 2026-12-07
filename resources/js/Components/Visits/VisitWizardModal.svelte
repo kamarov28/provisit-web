@@ -678,6 +678,99 @@
                 <!-- STEP 1: INFO KUNJUNGAN -->
                 {#if currentStep === 1}
                     <div class="flex flex-col gap-4 text-xs">
+                        {#if isEditing}
+                            <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex flex-col gap-3">
+                                <div class="flex items-center justify-between border-b border-slate-200/80 pb-2">
+                                    <span class="font-bold text-slate-800 text-xs uppercase tracking-wider">Quick Edit Catatan & Hasil</span>
+                                    <span class="text-[11px] text-slate-400">Langsung tersimpan saat klik Simpan</span>
+                                </div>
+
+                                <div>
+                                    <label for="editTopPrevisitNotes" class="block font-semibold text-slate-700 mb-1">Pre-visit Notes</label>
+                                    <textarea
+                                        id="editTopPrevisitNotes"
+                                        bind:value={formPrevisitNotes}
+                                        rows="2"
+                                        placeholder="Persiapan dokumen, sertifikat analisa, atau sampel produk..."
+                                        class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-slate-400 bg-white"
+                                    ></textarea>
+                                </div>
+
+                                <div>
+                                    <label for="editTopPostvisitResult" class="block font-semibold text-slate-700 mb-1">Ringkasan Hasil Pertemuan</label>
+                                    <textarea
+                                        id="editTopPostvisitResult"
+                                        bind:value={formPostvisitResult}
+                                        rows="2"
+                                        placeholder="Tuliskan poin penting hasil meeting atau temuan aktual di lapangan..."
+                                        class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-slate-400 bg-white"
+                                    ></textarea>
+                                </div>
+
+                                <div class="flex flex-col gap-2">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-semibold text-slate-700">Action Plan</span>
+                                        <button
+                                            type="button"
+                                            onclick={addActionPlanItem}
+                                            class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-700 hover:text-slate-900 border border-slate-200 px-2 py-1 rounded-md bg-white cursor-pointer"
+                                        >
+                                            <Plus class="w-3 h-3" />
+                                            <span>Tambah</span>
+                                        </button>
+                                    </div>
+
+                                    {#each formActionPlans as plan, index}
+                                        <div class="p-2.5 bg-white border border-slate-200 rounded-lg flex flex-col gap-2">
+                                            <div class="flex items-center gap-1.5">
+                                                <input
+                                                    type="text"
+                                                    bind:value={plan.task_description}
+                                                    placeholder="Contoh: Send quotation MICA Advance"
+                                                    class="flex-1 px-2.5 py-1.5 border border-slate-200 rounded text-xs outline-none focus:border-slate-400"
+                                                />
+                                                {#if formActionPlans.length > 1}
+                                                    <button
+                                                        type="button"
+                                                        onclick={() => removeActionPlanItem(index)}
+                                                        class="text-rose-500 hover:text-rose-700 p-1 cursor-pointer"
+                                                        aria-label="Hapus action plan"
+                                                    >
+                                                        <Trash2 class="w-3.5 h-3.5" />
+                                                    </button>
+                                                {/if}
+                                            </div>
+                                            <div class="grid grid-cols-3 gap-1.5">
+                                                <select
+                                                    bind:value={plan.owner_user_id}
+                                                    class="px-2 py-1 border border-slate-200 rounded text-[11px] bg-white outline-none focus:border-slate-400"
+                                                >
+                                                    <option value="">Owner</option>
+                                                    {#each salesUsers as u}
+                                                        <option value={String(u.id)}>{u.initial || u.name}</option>
+                                                    {/each}
+                                                </select>
+                                                <input
+                                                    type="date"
+                                                    bind:value={plan.due_date}
+                                                    class="px-2 py-1 border border-slate-200 rounded text-[11px] bg-white outline-none focus:border-slate-400"
+                                                />
+                                                <select
+                                                    bind:value={plan.priority}
+                                                    class="px-2 py-1 border border-slate-200 rounded text-[11px] bg-white outline-none focus:border-slate-400"
+                                                >
+                                                    <option value="Low">Low</option>
+                                                    <option value="Normal">Normal</option>
+                                                    <option value="High">High</option>
+                                                    <option value="Urgent">Urgent</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    {/each}
+                                </div>
+                            </div>
+                        {/if}
+
                         <div>
                             <label for="formTitle" class="block font-semibold text-slate-700 mb-1">Judul Kunjungan (Visit Title) *</label>
                             <input
@@ -833,6 +926,7 @@
                             </div>
                         </div>
 
+                        {#if !isEditing}
                         <div>
                             <label for="formPrevisitNotes" class="block font-semibold text-slate-700 mb-1">Pre-visit Notes</label>
                             <textarea
@@ -843,6 +937,7 @@
                                 class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-slate-400"
                             ></textarea>
                         </div>
+                        {/if}
 
                         <div>
                             <label for="formStatus" class="block font-semibold text-slate-700 mb-1">Status Kunjungan *</label>

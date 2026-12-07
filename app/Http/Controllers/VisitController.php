@@ -14,6 +14,7 @@ use App\Models\Visit;
 use App\Services\CalendarSyncService;
 use App\Services\VisitMutationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -41,8 +42,10 @@ class VisitController extends Controller
             'customerPic:id,name,position,phone',
             'primarySalesUser:id,name,email,team,initial',
             'creator:id,name,initial',
-            'principalReviews.products',
+            'principalReviews:id,visit_id,principal_id,principal_name_snapshot,exposure_type,opportunity_status,notes',
+            'principalReviews.products:id,principal_review_id,product_id,product_catalogue,product_description_snapshot',
             'actionPlans.owner:id,name',
+            'auditLogs' => fn ($q) => $q->select('id', 'auditable_type', 'auditable_id', 'user_id', 'action', 'old_values', 'new_values', 'created_at')->latest()->limit(15),
             'auditLogs.user:id,name,initial',
         ])
             ->where('is_archived', false)
@@ -78,47 +81,63 @@ class VisitController extends Controller
             'completed' => (int) ($statusCounts['Completed'] ?? 0),
         ];
 
-        $principals = Principal::where('is_active', true)->select('id', 'name')->orderBy('name')->get();
-        $customers = Customer::where('is_active', true)
-            ->with(['pics' => function ($q) {
-                $q->select('id', 'customer_id', 'name', 'position', 'phone', 'email');
-            }])
-            ->select('id', 'customer_code', 'name', 'sector', 'sales_initial')
-            ->orderBy('name')
-            ->get();
-
-        $salesUsers = User::where('is_active', true)
-            ->whereIn('role', [
-                'sales',
-                'admin',
-                'manager',
-                'management',
-                'product_specialist',
-                'sales_coordinator',
-            ])
-            ->select('id', 'name', 'email', 'team', 'initial', 'role')
-            ->orderBy('name')
-            ->get();
-
-        $supportMarketingUsers = User::where('is_active', true)
-            ->whereNotNull('initial')
-            ->where('initial', '!=', '')
-            ->where('role', '!=', 'sales')
-            ->select('id', 'initial', 'name', 'role')
-            ->orderBy('id')
-            ->get();
-
         return Inertia::render('Visits/Index', [
             'visits' => $visits,
             'stats' => $stats,
-            'principals' => $principals,
-            'customers' => $customers,
-            'salesUsers' => $salesUsers,
-            'supportMarketingUsers' => $supportMarketingUsers,
+            'principals' => fn () => Cache::remember('provisit:master:principals', 900, fn () => Principal::where('is_active', true)
+                ->select('id', 'name')
+                ->orderBy('name')
+                ->get()),
+            'customers' => fn () => Cache::remember('provisit:master:customers', 900, fn () => Customer::where('is_active', true)
+                ->with(['pics:id,customer_id,name,position,phone,email'])
+                ->select('id', 'customer_code', 'name', 'sector', 'sales_initial')
+                ->orderBy('name')
+                ->get()),
+            'salesUsers' => fn () => Cache::remember('provisit:master:sales_users', 900, fn () => User::where('is_active', true)
+                ->whereIn('role', [
+                    'sales',
+                    'admin',
+                    'manager',
+                    'management',
+                    'product_specialist',
+                    'sales_coordinator',
+                ])
+                ->select('id', 'name', 'email', 'team', 'initial', 'role')
+                ->orderBy('name')
+                ->get()),
+            'supportMarketingUsers' => fn () => Cache::remember('provisit:master:support_users', 900, fn () => User::where('is_active', true)
+                ->whereNotNull('initial')
+                ->where('initial', '!=', '')
+                ->where('role', '!=', 'sales')
+                ->select('id', 'initial', 'name', 'role')
+                ->orderBy('id')
+                ->get()),
             'filters' => $request->only(['status', 'team', 'search']),
         ]);
     }
 
+    public function pulse(Request $request)
+    {
+        Gate::authorize('viewAny', Visit::class);
+
+        $visitMeta = DB::table('visits')
+            ->where('is_archived', false)
+            ->selectRaw('COUNT(*) as cnt, MAX(updated_at) as max_upd')
+            ->first();
+
+        $planMeta = DB::table('action_plans')
+            ->selectRaw('COUNT(*) as cnt, MAX(updated_at) as max_upd')
+            ->first();
+
+        $signature = sha1(
+            ($visitMeta->cnt ?? 0).'|'.($visitMeta->max_upd ?? '').'|'.
+            ($planMeta->cnt ?? 0).'|'.($planMeta->max_upd ?? '')
+        );
+
+        return response()->json([
+            'signature' => $signature,
+        ]);
+    }
     public function calendarIcs()
     {
         $visits = Visit::with(['primarySalesUser:id,name', 'principalReviews'])
@@ -281,6 +300,89 @@ class VisitController extends Controller
         return redirect()
             ->route('visits.index')
             ->with('success', "Status {$visit->visit_code} diubah menjadi {$newStatus}.");
+    }
+
+    
+    public function quickUpdate(Request $request, Visit $visit)
+    {
+        Gate::authorize('update', $visit);
+
+        $validated = $request->validate([
+            'expected_updated_at' => 'nullable|string',
+            'previsit_notes' => 'nullable|string',
+            'postvisit_result' => 'nullable|string',
+            'action_plans' => 'nullable|array',
+            'action_plans.*.id' => 'nullable|integer',
+            'action_plans.*.task_description' => 'required|string|max:500',
+            'action_plans.*.owner_user_id' => 'nullable|integer|exists:users,id',
+            'action_plans.*.due_date' => 'nullable|date',
+            'action_plans.*.priority' => 'nullable|string|max:30',
+            'action_plans.*.status' => 'nullable|string|max:30',
+        ]);
+
+        if (! empty($validated['expected_updated_at']) && $visit->updated_at) {
+            if ($visit->updated_at->toISOString() !== $validated['expected_updated_at'] && $visit->updated_at->format('Y-m-d H:i:s') !== $validated['expected_updated_at']) {
+                return back()->withErrors([
+                    'conflict' => 'Data kunjungan ini baru saja diperbarui oleh user lain. Tutup & buka ulang Quick Edit agar perubahan tidak tertimpa.',
+                ]);
+            }
+        }
+
+        $submitted = collect($validated['action_plans'] ?? [])
+            ->filter(fn ($p) => trim((string) ($p['task_description'] ?? '')) !== '')
+            ->values();
+
+        if ($visit->status === 'Completed') {
+            if (trim((string) ($validated['postvisit_result'] ?? '')) === '' || $submitted->isEmpty()) {
+                return back()->withErrors([
+                    'postvisit_result' => 'Visit berstatus Completed wajib memiliki Ringkasan Hasil Pertemuan dan minimal 1 Action Plan.',
+                ]);
+            }
+        }
+
+        DB::transaction(function () use ($request, $visit, $validated, $submitted) {
+            $visit->update([
+                'previsit_notes' => $validated['previsit_notes'] ?? null,
+                'postvisit_result' => $validated['postvisit_result'] ?? null,
+                'updated_by' => $request->user()?->id,
+            ]);
+
+            $keepIds = $submitted->pluck('id')->filter()->map(fn ($id) => (int) $id)->all();
+            $visit->actionPlans()->whereNotIn('id', $keepIds ?: [0])->delete();
+
+            foreach ($submitted as $planData) {
+                $payload = [
+                    'task_description' => trim((string) $planData['task_description']),
+                    'owner_user_id' => !empty($planData['owner_user_id']) ? (int) $planData['owner_user_id'] : $visit->primary_sales_user_id,
+                    'due_date' => !empty($planData['due_date']) ? $planData['due_date'] : null,
+                    'priority' => !empty($planData['priority']) ? $planData['priority'] : 'Normal',
+                ];
+
+                if (!empty($planData['id'])) {
+                    $existing = $visit->actionPlans()->whereKey((int) $planData['id'])->first();
+                    if ($existing) {
+                        $existing->update($payload);
+                        continue;
+                    }
+                }
+
+                $visit->actionPlans()->create($payload + ['status' => 'Open']);
+            }
+
+            AuditLog::create([
+                'user_id' => $request->user()?->id,
+                'action' => 'UPDATE',
+                'auditable_type' => Visit::class,
+                'auditable_id' => $visit->id,
+                'old_values' => null,
+                'new_values' => ['quick_edit' => 'notes_and_action_plans'],
+                'ip_address' => $request->ip(),
+            ]);
+        });
+
+        return redirect()
+            ->route('visits.index')
+            ->with('success', "Catatan & Action Plan {$visit->visit_code} diperbarui.");
     }
 
     public function toggleActionPlan(Request $request, ActionPlan $actionPlan)

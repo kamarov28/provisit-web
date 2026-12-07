@@ -1,5 +1,10 @@
 <script>
+    import { router, page } from '@inertiajs/svelte';
     import {
+        Pencil,
+        Plus,
+        Trash2,
+        Save,
         Calendar as CalendarIcon,
         Clock,
         MapPin,
@@ -21,8 +26,80 @@
         onEdit,
         onDuplicate,
         onToggleActionPlan,
+        salesUsers = [],
+        onEditingChange,
         statusColor
     } = $props();
+
+        let isQuickEditing = $state(false);
+    let isSavingQuick = $state(false);
+    let quickPrevisitNotes = $state('');
+    let quickPostvisitResult = $state('');
+    let quickActionPlans = $state([]);
+
+    $effect(() => {
+        if (!open) {
+            isQuickEditing = false;
+        }
+    });
+
+    function startQuickEdit() {
+        if (!visit) return;
+        quickPrevisitNotes = visit.previsit_notes || '';
+        quickPostvisitResult = visit.postvisit_result || '';
+        quickActionPlans = (visit.action_plans && visit.action_plans.length > 0)
+            ? visit.action_plans.map((p) => ({
+                id: p.id,
+                task_description: p.task_description || '',
+                owner_user_id: p.owner_user_id ? String(p.owner_user_id) : '',
+                due_date: p.due_date ? String(p.due_date).substring(0, 10) : '',
+                priority: p.priority || 'Normal',
+                status: p.status || 'Open'
+            }))
+            : [{ id: null, task_description: '', owner_user_id: visit.primary_sales_user_id ? String(visit.primary_sales_user_id) : '', due_date: '', priority: 'Normal', status: 'Open' }];
+        isQuickEditing = true;
+    }
+
+    function addQuickPlan() {
+        quickActionPlans = [
+            ...quickActionPlans,
+            {
+                id: null,
+                task_description: '',
+                owner_user_id: visit?.primary_sales_user_id ? String(visit.primary_sales_user_id) : '',
+                due_date: '',
+                priority: 'Normal',
+                status: 'Open'
+            }
+        ];
+    }
+
+    function removeQuickPlan(idx) {
+        quickActionPlans = quickActionPlans.filter((_, i) => i !== idx);
+    }
+
+    function saveQuickEdit() {
+        if (!visit || isSavingQuick) return;
+        isSavingQuick = true;
+        router.patch(
+            `/visits/${visit.id}/quick-update`,
+            {
+                expected_updated_at: visit.updated_at || null,
+                previsit_notes: quickPrevisitNotes,
+                postvisit_result: quickPostvisitResult,
+                action_plans: quickActionPlans.filter((p) => p.task_description.trim() !== '')
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    isQuickEditing = false;
+                },
+                onFinish: () => {
+                    isSavingQuick = false;
+                }
+            }
+        );
+    }
 
     function buildGoogleCalendarUrl(v) {
         if (!v) return '#';
@@ -152,6 +229,187 @@
                     </div>
                 </div>
             </div>
+            <!-- Quick Notes, Hasil Pertemuan & Action Plan (Top Position) -->
+            <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70 flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-900 uppercase tracking-wider">Notes, Hasil & Action Plan</span>
+                    {#if !isQuickEditing}
+                        <button
+                            type="button"
+                            onclick={startQuickEdit}
+                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-semibold text-slate-700 transition-colors cursor-pointer"
+                        >
+                            <Pencil class="w-3 h-3" />
+                            <span>Quick Edit</span>
+                        </button>
+                    {:else}
+                        <div class="flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                onclick={() => isQuickEditing = false}
+                                class="px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-medium text-slate-600 cursor-pointer"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="button"
+                                disabled={isSavingQuick}
+                                onclick={saveQuickEdit}
+                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-[11px] font-semibold text-white cursor-pointer"
+                            >
+                                <Save class="w-3 h-3" />
+                                <span>{isSavingQuick ? 'Menyimpan...' : 'Simpan'}</span>
+                            </button>
+                        </div>
+                    {/if}
+                </div>
+
+                {#if isQuickEditing}
+                    <div class="flex flex-col gap-3 text-xs">
+                        <div>
+                            <label for="quickPrevisitNotes" class="block font-semibold text-slate-700 mb-1">Pre-visit Notes</label>
+                            <textarea
+                                id="quickPrevisitNotes"
+                                bind:value={quickPrevisitNotes}
+                                rows="2"
+                                placeholder="Persiapan dokumen, sertifikat analisa, atau sampel produk..."
+                                class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white outline-none focus:border-slate-400"
+                            ></textarea>
+                        </div>
+
+                        <div>
+                            <label for="quickPostvisitResult" class="block font-semibold text-slate-700 mb-1">Ringkasan Hasil Pertemuan</label>
+                            <textarea
+                                id="quickPostvisitResult"
+                                bind:value={quickPostvisitResult}
+                                rows="2"
+                                placeholder="Tuliskan poin penting hasil meeting atau temuan aktual di lapangan..."
+                                class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white outline-none focus:border-slate-400"
+                            ></textarea>
+                        </div>
+
+                        <div class="flex flex-col gap-2">
+                            <div class="flex items-center justify-between">
+                                <span class="font-semibold text-slate-700">Action Plan</span>
+                                <button
+                                    type="button"
+                                    onclick={addQuickPlan}
+                                    class="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-medium text-slate-700 cursor-pointer"
+                                >
+                                    <Plus class="w-3 h-3" />
+                                    <span>Tambah</span>
+                                </button>
+                            </div>
+
+                            {#each quickActionPlans as plan, idx}
+                                <div class="p-2.5 bg-white border border-slate-200 rounded-lg flex flex-col gap-2">
+                                    <div class="flex items-center gap-1.5">
+                                        <input
+                                            type="text"
+                                            bind:value={plan.task_description}
+                                            placeholder="Contoh: Send quotation MICA Advance"
+                                            class="flex-1 px-2.5 py-1.5 border border-slate-200 rounded text-xs outline-none focus:border-slate-400"
+                                        />
+                                        <button
+                                            type="button"
+                                            onclick={() => removeQuickPlan(idx)}
+                                            class="p-1.5 text-rose-500 hover:text-rose-700 cursor-pointer"
+                                            title="Hapus"
+                                        >
+                                            <Trash2 class="w-3.5 h-3.5" />
+                                        </button>
+                                    </div>
+                                    <div class="grid grid-cols-3 gap-1.5">
+                                        <select
+                                            bind:value={plan.owner_user_id}
+                                            class="px-2 py-1 border border-slate-200 rounded text-[11px] bg-white outline-none focus:border-slate-400"
+                                        >
+                                            <option value="">Owner</option>
+                                            {#each salesUsers as u}
+                                                <option value={String(u.id)}>{u.initial || u.name}</option>
+                                            {/each}
+                                        </select>
+                                        <input
+                                            type="date"
+                                            bind:value={plan.due_date}
+                                            class="px-2 py-1 border border-slate-200 rounded text-[11px] bg-white outline-none focus:border-slate-400"
+                                        />
+                                        <select
+                                            bind:value={plan.priority}
+                                            class="px-2 py-1 border border-slate-200 rounded text-[11px] bg-white outline-none focus:border-slate-400"
+                                        >
+                                            <option value="Low">Low</option>
+                                            <option value="Normal">Normal</option>
+                                            <option value="High">High</option>
+                                            <option value="Urgent">Urgent</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            {/each}
+                        </div>
+                    </div>
+                {:else}
+                    <div class="flex flex-col gap-2.5 text-xs">
+                        <div>
+                            <div class="text-[11px] font-semibold text-slate-500 mb-1">Pre-visit Notes</div>
+                            <div class="p-2.5 bg-white border border-slate-200 rounded-lg text-slate-700 whitespace-pre-wrap">
+                                {visit.previsit_notes || '-'}
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="text-[11px] font-semibold text-slate-500 mb-1">Ringkasan Hasil Pertemuan</div>
+                            <div class="p-2.5 bg-emerald-50/50 border border-emerald-200/80 rounded-lg text-slate-700 whitespace-pre-wrap">
+                                {visit.postvisit_result || '-'}
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-[11px] font-semibold text-slate-500">Action Plan</span>
+                                {#if visit.action_plans && visit.action_plans.length > 0}
+                                    <span class="text-[10px] font-mono text-slate-400">
+                                        {visit.action_plans.filter(p => p.status === 'Completed').length}/{visit.action_plans.length} selesai
+                                    </span>
+                                {/if}
+                            </div>
+
+                            {#if visit.action_plans && visit.action_plans.length > 0}
+                                <div class="flex flex-col gap-1.5">
+                                    {#each visit.action_plans as plan}
+                                        {@const isDone = plan.status === 'Completed'}
+                                        {@const overdue = isPlanOverdue(plan)}
+                                        <button
+                                            type="button"
+                                            onclick={() => onToggleActionPlan?.(plan)}
+                                            class="w-full text-left flex items-start gap-2 p-2 border rounded-lg text-xs transition-colors cursor-pointer {isDone ? 'bg-emerald-50/40 border-emerald-200/70' : overdue ? 'bg-rose-50/40 border-rose-200' : 'bg-white border-slate-200 hover:bg-slate-50'}"
+                                        >
+                                            <span class="w-4 h-4 rounded border flex items-center justify-center shrink-0 mt-0.5 {isDone ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300'}">
+                                                {#if isDone}
+                                                    <CheckCircle2 class="w-3 h-3" />
+                                                {/if}
+                                            </span>
+                                            <div class="flex-1 min-w-0">
+                                                <p class="font-medium {isDone ? 'line-through text-slate-400' : 'text-slate-800'}">{plan.task_description}</p>
+                                                <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] text-slate-400">
+                                                    <span>Owner: {plan.owner?.name || '-'}</span>
+                                                    <span>•</span>
+                                                    <span class={overdue ? 'text-rose-600 font-semibold' : ''}>Deadline: {plan.due_date || '-'}</span>
+                                                    <span>•</span>
+                                                    <span>{plan.priority}</span>
+                                                </div>
+                                            </div>
+                                        </button>
+                                    {/each}
+                                </div>
+                            {:else}
+                                <p class="text-[11px] text-slate-400 italic bg-white border border-slate-200 rounded-lg px-2.5 py-2">Belum ada action plan.</p>
+                            {/if}
+                        </div>
+                    </div>
+                {/if}
+            </div>
+
 
             <!-- Properties Grid -->
             <div class="grid grid-cols-1 sm:grid-cols-[135px_1fr] gap-y-2 sm:gap-y-3.5 gap-x-4 text-xs py-3 border-y border-slate-100">
@@ -202,24 +460,6 @@
                 </div>
             {/if}
 
-            {#if visit.previsit_notes}
-                <div>
-                    <h4 class="text-xs font-semibold text-slate-900 uppercase tracking-wider mb-1.5">Pre-visit Notes</h4>
-                    <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">
-                        {visit.previsit_notes}
-                    </div>
-                </div>
-            {/if}
-
-            {#if visit.postvisit_result}
-                <div>
-                    <h4 class="text-xs font-semibold text-slate-900 uppercase tracking-wider mb-1.5">Post-visit Result</h4>
-                    <div class="p-3 bg-emerald-50/60 border border-emerald-200/80 rounded-lg text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">
-                        {visit.postvisit_result}
-                    </div>
-                </div>
-            {/if}
-
             <!-- Principal Reviews -->
             <div>
                 <h4 class="text-xs font-semibold text-slate-900 uppercase tracking-wider mb-2">Principal Review & Produk</h4>
@@ -259,47 +499,6 @@
                     <p class="text-xs text-slate-400 italic">Belum ada review principal yang dicatat.</p>
                 {/if}
             </div>
-
-            <!-- Action Plans (Interactive Checklist) -->
-            {#if visit.action_plans && visit.action_plans.length > 0}
-                <div>
-                    <div class="flex items-center justify-between mb-2">
-                        <h4 class="text-xs font-semibold text-slate-900 uppercase tracking-wider">Action Plan</h4>
-                        <span class="text-[10px] font-mono text-slate-400">
-                            {visit.action_plans.filter(p => p.status === 'Completed').length}/{visit.action_plans.length} selesai
-                        </span>
-                    </div>
-                    <div class="flex flex-col gap-2">
-                        {#each visit.action_plans as plan}
-                            {@const isDone = plan.status === 'Completed'}
-                            {@const overdue = isPlanOverdue(plan)}
-                            <button
-                                type="button"
-                                onclick={() => onToggleActionPlan?.(plan)}
-                                class="w-full text-left flex items-start gap-2.5 p-2.5 border rounded-lg text-xs transition-colors cursor-pointer {isDone ? 'bg-emerald-50/40 border-emerald-200/70' : overdue ? 'bg-rose-50/40 border-rose-200' : 'bg-slate-50 border-slate-200 hover:bg-slate-100/70'}"
-                            >
-                                <span class="w-4 h-4 rounded border flex items-center justify-center shrink-0 mt-0.5 transition-colors {isDone ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300'}">
-                                    {#if isDone}
-                                        <CheckCircle2 class="w-3 h-3" />
-                                    {/if}
-                                </span>
-                                <div class="flex-1 min-w-0">
-                                    <p class="font-medium {isDone ? 'line-through text-slate-400' : 'text-slate-800'}">{plan.task_description}</p>
-                                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-1 text-[10px] text-slate-400">
-                                        <span>Owner: {plan.owner?.name || '-'}</span>
-                                        <span>•</span>
-                                        <span class={overdue ? 'text-rose-600 font-semibold' : ''}>
-                                            Deadline: {plan.due_date || '-'}{overdue ? ' (Overdue)' : ''}
-                                        </span>
-                                        <span>•</span>
-                                        <span>Prioritas: {plan.priority}</span>
-                                    </div>
-                                </div>
-                            </button>
-                        {/each}
-                    </div>
-                </div>
-            {/if}
 
             <!-- Activity / Audit Log History -->
             {#if visit.audit_logs && visit.audit_logs.length > 0}

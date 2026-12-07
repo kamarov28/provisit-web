@@ -29,6 +29,7 @@ Route::get('/visits/calendar.ics', [VisitController::class, 'calendarIcs'])
 // Protected PROvisit Application Routes
 Route::middleware('auth')->group(function () {
     Route::get('/', [VisitController::class, 'index'])->name('visits.index');
+    Route::get('/visits/pulse', [VisitController::class, 'pulse'])->name('visits.pulse');
     Route::get('/products/search', [VisitController::class, 'productSearch'])
         ->middleware('throttle:product-search')
         ->name('products.search');
@@ -39,6 +40,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/visits/{visit}', [VisitController::class, 'update'])->name('visits.update');
         Route::patch('/visits/{visit}/reschedule', [VisitController::class, 'reschedule'])->name('visits.reschedule');
         Route::patch('/visits/{visit}/status', [VisitController::class, 'updateStatus'])->name('visits.status');
+        Route::patch('/visits/{visit}/quick-update', [VisitController::class, 'quickUpdate'])->name('visits.quick-update');
         Route::patch('/action-plans/{actionPlan}/toggle', [VisitController::class, 'toggleActionPlan'])->name('action-plans.toggle');
 
         Route::post('/master/customers', [MasterDataController::class, 'storeCustomer'])->name('master.customers.store');

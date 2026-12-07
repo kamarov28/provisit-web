@@ -23,9 +23,37 @@
     import VisitTableView from '../../Components/Visits/VisitTableView.svelte';
     import VisitAnalyticsView from '../../Components/Visits/VisitAnalyticsView.svelte';
     import VisitDetailDrawer from '../../Components/Visits/VisitDetailDrawer.svelte';
-    import VisitWizardModal from '../../Components/Visits/VisitWizardModal.svelte';
-    import ProfileModal from '../../Components/Auth/ProfileModal.svelte';
-    import MasterDataModal from '../../Components/Visits/MasterDataModal.svelte';
+    import { tick } from 'svelte';
+    let VisitWizardModal = $state(null);
+    let ProfileModal = $state(null);
+    let MasterDataModal = $state(null);
+
+    async function ensureWizardModal() {
+        if (!VisitWizardModal) {
+            const mod = await import('../../Components/Visits/VisitWizardModal.svelte');
+            VisitWizardModal = mod.default;
+            await tick();
+        }
+        return wizardModal;
+    }
+
+    async function ensureMasterModal() {
+        if (!MasterDataModal) {
+            const mod = await import('../../Components/Visits/MasterDataModal.svelte');
+            MasterDataModal = mod.default;
+            await tick();
+        }
+        return masterModal;
+    }
+
+    async function ensureProfileModal() {
+        if (!ProfileModal) {
+            const mod = await import('../../Components/Auth/ProfileModal.svelte');
+            ProfileModal = mod.default;
+            await tick();
+        }
+        return profileModal;
+    }
 
     let {
         visits = [],
@@ -48,6 +76,61 @@
         selectedVisitId ? (visits.find(v => v.id === selectedVisitId) || null) : null
     );
     let isDrawerOpen = $state(false);
+    let isDrawerQuickEditing = $state(false);
+    let isLiveConnected = $state(true);
+    let lastPulseSignature = null;
+    let isPollingPulse = false;
+
+    $effect(() => {
+        const checkPulse = async () => {
+            if (document.hidden || isPollingPulse || isDrawerQuickEditing) return;
+            isPollingPulse = true;
+            try {
+                const res = await fetch('/visits/pulse', {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                    cache: 'no-store'
+                });
+                if (!res.ok) {
+                    isLiveConnected = false;
+                    return;
+                }
+                isLiveConnected = true;
+                const data = await res.json();
+                if (!data?.signature) return;
+
+                if (lastPulseSignature === null) {
+                    lastPulseSignature = data.signature;
+                } else if (data.signature !== lastPulseSignature) {
+                    lastPulseSignature = data.signature;
+                    router.reload({
+                        only: ['visits', 'stats'],
+                        preserveScroll: true,
+                        preserveState: true
+                    });
+                }
+            } catch {
+                isLiveConnected = false;
+            } finally {
+                isPollingPulse = false;
+            }
+        };
+
+        checkPulse();
+        const interval = setInterval(checkPulse, 3000);
+        const onVisible = () => {
+            if (!document.hidden) checkPulse();
+        };
+
+        document.addEventListener('visibilitychange', onVisible);
+        window.addEventListener('focus', onVisible);
+
+        return () => {
+            clearInterval(interval);
+            document.removeEventListener('visibilitychange', onVisible);
+            window.removeEventListener('focus', onVisible);
+        };
+    });
     let wizardModal = $state(null);
 
     function handleLogout() {
@@ -319,22 +402,22 @@
         }, 200);
     }
 
-    function handleEditVisit(visit) {
+    async function handleEditVisit(visit) {
         isDrawerOpen = false;
-        wizardModal?.openEdit(visit);
+        (await ensureWizardModal())?.openEdit(visit);
     }
 
-    function handleDuplicateVisit(visit) {
+    async function handleDuplicateVisit(visit) {
         isDrawerOpen = false;
-        wizardModal?.openDuplicate(visit);
+        (await ensureWizardModal())?.openDuplicate(visit);
     }
 
     function handleToggleActionPlan(plan) {
         if (!plan?.id) return;
-        router.patch(`/action-plans/${plan.id}/toggle`, {}, { preserveScroll: true });
+        router.patch(`/action-plans/${plan.id}/toggle`, {}, { preserveScroll: true, only: ['visits', 'stats'] });
     }
-    function handleQuickAdd(dateStr) {
-        wizardModal?.openNew(dateStr);
+    async function handleQuickAdd(dateStr) {
+        (await ensureWizardModal())?.openNew(dateStr);
     }
 
     function handleRescheduleVisit(visit, newDate, newStartTime = null) {
@@ -347,12 +430,12 @@
         });
     }
 
-    function handleBoardStatusChange(visit, newStatus) {
+    async function handleBoardStatusChange(visit, newStatus) {
         if (newStatus === 'Completed') {
             const hasResult = Boolean(String(visit.postvisit_result || '').trim());
             const hasPlans = Array.isArray(visit.action_plans) && visit.action_plans.length > 0;
             if (!hasResult || !hasPlans) {
-                wizardModal?.openEdit(visit, {
+                (await ensureWizardModal())?.openEdit(visit, {
                     step: 3,
                     forceStatus: 'Completed',
                     notice: 'Lengkapi Post-visit Result dan Action Plan untuk menyelesaikan kunjungan ini.'
@@ -396,6 +479,7 @@
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="text-base font-semibold tracking-tight text-slate-900">PROvisit</h1>
+                        <span title="Auto-sync aktif (3 detik & saat pindah tab)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border {isLiveConnected ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}"><span class="w-1.5 h-1.5 rounded-full {isLiveConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}"></span>{isLiveConnected ? 'Live' : 'Syncing'}</span>
                         <span class="hidden sm:inline-block text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium border border-slate-200 truncate">
                             Mitra Analitika
                         </span>
@@ -407,7 +491,7 @@
             <div class="flex items-center gap-2 shrink-0">
                 <button
                     type="button"
-                    onclick={() => masterModal?.open('customer')}
+                    onclick={async () => (await ensureMasterModal())?.open('customer')}
                     title="Tambah Customer, PIC, atau Produk baru"
                     class="inline-flex items-center gap-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
                 >
@@ -417,7 +501,7 @@
 
                 <button
                     type="button"
-                    onclick={() => wizardModal?.openNew()}
+                    onclick={async () => (await ensureWizardModal())?.openNew()}
                     class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shadow-xs transition-colors cursor-pointer"
                 >
                     <Plus class="w-3.5 h-3.5" />
@@ -470,9 +554,9 @@
                             </div>
                             <button
                                 type="button"
-                                onclick={() => {
+                                onclick={async () => {
                                     isUserMenuOpen = false;
-                                    profileModal?.open('profile');
+                                    (await ensureProfileModal())?.open('profile');
                                 }}
                                 class="w-full flex items-center gap-2 px-3.5 py-2 text-xs text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
                             >
@@ -481,9 +565,9 @@
                             </button>
                             <button
                                 type="button"
-                                onclick={() => {
+                                onclick={async () => {
                                     isUserMenuOpen = false;
-                                    profileModal?.open('security');
+                                    (await ensureProfileModal())?.open('security');
                                 }}
                                 class="w-full flex items-center gap-2 px-3.5 py-2 text-xs text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
                             >
@@ -874,18 +958,23 @@
         onEdit={handleEditVisit}
         onDuplicate={handleDuplicateVisit}
         onToggleActionPlan={handleToggleActionPlan}
+        {salesUsers}
+        onEditingChange={(val) => isDrawerQuickEditing = val}
         {statusColor}
     />
 
+    {#if VisitWizardModal}
     <VisitWizardModal
         bind:this={wizardModal}
         {principals}
         {customers}
         {salesUsers}
         {supportMarketingUsers}
-        onOpenMaster={(tab) => masterModal?.open(tab)}
+        onOpenMaster={async (tab) => (await ensureMasterModal())?.open(tab)}
     />
+    {/if}
 
+    {#if MasterDataModal}
     <MasterDataModal
         bind:this={masterModal}
         {principals}
@@ -893,6 +982,9 @@
         {salesUsers}
         {sheetsLastSync}
     />
+    {/if}
 </div>
 
-<ProfileModal bind:this={profileModal} authUser={currentUser} {visits} />
+{#if ProfileModal}
+    <ProfileModal bind:this={profileModal} authUser={currentUser} {visits} />
+    {/if}
