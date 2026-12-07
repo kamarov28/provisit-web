@@ -87,12 +87,12 @@ class VisitController extends Controller
             'principals' => fn () => Cache::remember('provisit:master:principals', 900, fn () => Principal::where('is_active', true)
                 ->select('id', 'name')
                 ->orderBy('name')
-                ->get()),
+                ->get()->values()),
             'customers' => fn () => Cache::remember('provisit:master:customers', 900, fn () => Customer::where('is_active', true)
                 ->with(['pics:id,customer_id,name,position,phone,email'])
                 ->select('id', 'customer_code', 'name', 'sector', 'sales_initial')
                 ->orderBy('name')
-                ->get()),
+                ->get()->values()),
             'salesUsers' => fn () => Cache::remember('provisit:master:sales_users', 900, fn () => User::where('is_active', true)
                 ->whereIn('role', [
                     'sales',
@@ -104,14 +104,14 @@ class VisitController extends Controller
                 ])
                 ->select('id', 'name', 'email', 'team', 'initial', 'role')
                 ->orderBy('name')
-                ->get()),
+                ->get()->values()),
             'supportMarketingUsers' => fn () => Cache::remember('provisit:master:support_users', 900, fn () => User::where('is_active', true)
                 ->whereNotNull('initial')
                 ->where('initial', '!=', '')
                 ->where('role', '!=', 'sales')
                 ->select('id', 'initial', 'name', 'role')
                 ->orderBy('id')
-                ->get()),
+                ->get()->values()),
             'filters' => $request->only(['status', 'team', 'search']),
         ]);
     }

@@ -11,12 +11,18 @@
     import { router } from '@inertiajs/svelte';
 
     let {
-        principals = [],
-        customers = [],
-        salesUsers = [],
-        supportMarketingUsers = [],
+        principals: rawPrincipals = [],
+        customers: rawCustomers = [],
+        salesUsers: rawSalesUsers = [],
+        supportMarketingUsers: rawSupportMarketingUsers = [],
         onOpenMaster
     } = $props();
+
+    const toArray = (v) => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []);
+    let principals = $derived(toArray(rawPrincipals));
+    let customers = $derived(toArray(rawCustomers));
+    let salesUsers = $derived(toArray(rawSalesUsers));
+    let supportMarketingUsers = $derived(toArray(rawSupportMarketingUsers));
 
     let isModalOpen = $state(false);
     let editingVisit = $state(null);

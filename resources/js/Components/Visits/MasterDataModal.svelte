@@ -3,11 +3,16 @@
     import { router } from '@inertiajs/svelte';
 
     let {
-        customers = [],
-        principals = [],
-        salesUsers = [],
+        customers: rawCustomers = [],
+        principals: rawPrincipals = [],
+        salesUsers: rawSalesUsers = [],
         sheetsLastSync = null
     } = $props();
+
+    const toArray = (v) => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []);
+    let customers = $derived(toArray(rawCustomers));
+    let principals = $derived(toArray(rawPrincipals));
+    let salesUsers = $derived(toArray(rawSalesUsers));
 
     let isOpen = $state(false);
     let activeTab = $state('customer'); // 'customer' | 'pic' | 'product'

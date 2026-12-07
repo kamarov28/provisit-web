@@ -23,37 +23,9 @@
     import VisitTableView from '../../Components/Visits/VisitTableView.svelte';
     import VisitAnalyticsView from '../../Components/Visits/VisitAnalyticsView.svelte';
     import VisitDetailDrawer from '../../Components/Visits/VisitDetailDrawer.svelte';
-    import { tick } from 'svelte';
-    let VisitWizardModal = $state(null);
-    let ProfileModal = $state(null);
-    let MasterDataModal = $state(null);
-
-    async function ensureWizardModal() {
-        if (!VisitWizardModal) {
-            const mod = await import('../../Components/Visits/VisitWizardModal.svelte');
-            VisitWizardModal = mod.default;
-            await tick();
-        }
-        return wizardModal;
-    }
-
-    async function ensureMasterModal() {
-        if (!MasterDataModal) {
-            const mod = await import('../../Components/Visits/MasterDataModal.svelte');
-            MasterDataModal = mod.default;
-            await tick();
-        }
-        return masterModal;
-    }
-
-    async function ensureProfileModal() {
-        if (!ProfileModal) {
-            const mod = await import('../../Components/Auth/ProfileModal.svelte');
-            ProfileModal = mod.default;
-            await tick();
-        }
-        return profileModal;
-    }
+    import VisitWizardModal from '../../Components/Visits/VisitWizardModal.svelte';
+    import ProfileModal from '../../Components/Auth/ProfileModal.svelte';
+    import MasterDataModal from '../../Components/Visits/MasterDataModal.svelte';
 
     let {
         visits = [],
@@ -404,12 +376,12 @@
 
     async function handleEditVisit(visit) {
         isDrawerOpen = false;
-        (await ensureWizardModal())?.openEdit(visit);
+        wizardModal?.openEdit(visit);
     }
 
     async function handleDuplicateVisit(visit) {
         isDrawerOpen = false;
-        (await ensureWizardModal())?.openDuplicate(visit);
+        wizardModal?.openDuplicate(visit);
     }
 
     function handleToggleActionPlan(plan) {
@@ -417,7 +389,7 @@
         router.patch(`/action-plans/${plan.id}/toggle`, {}, { preserveScroll: true, only: ['visits', 'stats'] });
     }
     async function handleQuickAdd(dateStr) {
-        (await ensureWizardModal())?.openNew(dateStr);
+        wizardModal?.openNew(dateStr);
     }
 
     function handleRescheduleVisit(visit, newDate, newStartTime = null) {
@@ -435,7 +407,7 @@
             const hasResult = Boolean(String(visit.postvisit_result || '').trim());
             const hasPlans = Array.isArray(visit.action_plans) && visit.action_plans.length > 0;
             if (!hasResult || !hasPlans) {
-                (await ensureWizardModal())?.openEdit(visit, {
+                wizardModal?.openEdit(visit, {
                     step: 3,
                     forceStatus: 'Completed',
                     notice: 'Lengkapi Post-visit Result dan Action Plan untuk menyelesaikan kunjungan ini.'
@@ -491,7 +463,7 @@
             <div class="flex items-center gap-2 shrink-0">
                 <button
                     type="button"
-                    onclick={async () => (await ensureMasterModal())?.open('customer')}
+                    onclick={async () => masterModal?.open('customer')}
                     title="Tambah Customer, PIC, atau Produk baru"
                     class="inline-flex items-center gap-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
                 >
@@ -501,7 +473,7 @@
 
                 <button
                     type="button"
-                    onclick={async () => (await ensureWizardModal())?.openNew()}
+                    onclick={async () => wizardModal?.openNew()}
                     class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shadow-xs transition-colors cursor-pointer"
                 >
                     <Plus class="w-3.5 h-3.5" />
@@ -549,14 +521,13 @@
                                         <span class="inline-block mt-0.5 text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-medium capitalize">
                                             {currentUser.role.replace('_', ' ')}
                                         </span>
-                                    {/if}
                                 </div>
                             </div>
                             <button
                                 type="button"
                                 onclick={async () => {
                                     isUserMenuOpen = false;
-                                    (await ensureProfileModal())?.open('profile');
+                                    profileModal?.open('profile');
                                 }}
                                 class="w-full flex items-center gap-2 px-3.5 py-2 text-xs text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
                             >
@@ -567,7 +538,7 @@
                                 type="button"
                                 onclick={async () => {
                                     isUserMenuOpen = false;
-                                    (await ensureProfileModal())?.open('security');
+                                    profileModal?.open('security');
                                 }}
                                 class="w-full flex items-center gap-2 px-3.5 py-2 text-xs text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
                             >
@@ -587,7 +558,6 @@
                                 <span>Keluar</span>
                             </button>
                         </div>
-                    {/if}
                 </div>
             </div>
         </div>
@@ -762,7 +732,6 @@
                             <RotateCcw class="w-3.5 h-3.5" />
                             <span class="hidden sm:inline">Reset</span>
                         </button>
-                    {/if}
                 </div>
 
                 {#if currentView === 'calendar'}
@@ -827,7 +796,6 @@
                             </div>
                         </div>
                     </div>
-                {/if}
             </div>
 
             <!-- Collapsible Advanced Filter Bar -->
@@ -910,7 +878,6 @@
                         />
                     </div>
                 </div>
-            {/if}
         </div>
 
         {#if currentView === 'calendar'}
@@ -923,7 +890,6 @@
                 onRescheduleVisit={handleRescheduleVisit}
                 {statusColor}
             />
-        {/if}
 
         {#if currentView === 'board'}
             <VisitBoardView
@@ -932,7 +898,6 @@
                 onStatusChange={handleBoardStatusChange}
                 {statusColor}
             />
-        {/if}
 
         {#if currentView === 'table'}
             <VisitTableView
@@ -942,7 +907,6 @@
                 onStatusChange={handleBoardStatusChange}
                 {statusColor}
             />
-        {/if}
 
         {#if currentView === 'analytics'}
             <VisitAnalyticsView
@@ -963,18 +927,16 @@
         {statusColor}
     />
 
-    {#if VisitWizardModal}
     <VisitWizardModal
         bind:this={wizardModal}
         {principals}
         {customers}
         {salesUsers}
         {supportMarketingUsers}
-        onOpenMaster={async (tab) => (await ensureMasterModal())?.open(tab)}
+        onOpenMaster={async (tab) => masterModal?.open(tab)}
     />
     {/if}
 
-    {#if MasterDataModal}
     <MasterDataModal
         bind:this={masterModal}
         {principals}
@@ -982,9 +944,6 @@
         {salesUsers}
         {sheetsLastSync}
     />
-    {/if}
 </div>
 
-{#if ProfileModal}
-    <ProfileModal bind:this={profileModal} authUser={currentUser} {visits} />
-    {/if}
+<ProfileModal bind:this={profileModal} authUser={currentUser} {visits} />
