@@ -447,18 +447,10 @@
             <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                 <img
                     src="/images/logo-prolabios.png"
-                    alt="Prolabios"
-                    class="h-8 w-auto object-contain shrink-0"
+                    alt="PT. Prolabios Mitra Analitika"
+                    class="h-8 sm:h-9 w-auto object-contain shrink-0"
                 />
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                        <h1 class="text-base font-semibold tracking-tight text-slate-900">PROvisit</h1>
-                        <span title="Auto-sync aktif (3 detik & saat pindah tab)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border {isLiveConnected ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}"><span class="w-1.5 h-1.5 rounded-full {isLiveConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}"></span>{isLiveConnected ? 'Live' : 'Syncing'}</span>
-                        <span class="hidden sm:inline-block text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium border border-slate-200 truncate">
-                            Mitra Analitika
-                        </span>
-                    </div>
-                </div>
+                <span title="Auto-sync aktif (3 detik & saat pindah tab)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 {isLiveConnected ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}"><span class="w-1.5 h-1.5 rounded-full {isLiveConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}"></span>{isLiveConnected ? 'Live' : 'Syncing'}</span>
             </div>
 
             <!-- Primary Actions & User Menu -->
