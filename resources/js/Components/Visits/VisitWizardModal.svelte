@@ -60,10 +60,10 @@
     let formCustomerId = $state('');
     let formCustomerSearch = $state('');
     let filteredCustomers = $derived.by(() => {
-        const query = formCustomerSearch.trim().toLocaleLowerCase();
+        const query = (formCustomerSearch ?? '').trim().toLocaleLowerCase();
         if (query.length < 1) return [];
         return customers
-            .filter(c => c.name.toLocaleLowerCase().includes(query))
+            .filter(c => (c?.name ?? '').toLocaleLowerCase().includes(query))
             .slice(0, 8);
     });
     let formCustomerPicId = $state('');
