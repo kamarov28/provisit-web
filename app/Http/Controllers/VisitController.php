@@ -206,6 +206,8 @@ class VisitController extends Controller
             $request->ip()
         );
 
+        app(\App\Services\GoogleCalendarService::class)->syncVisitEvent($visit);
+
         return redirect()
             ->route('visits.index')
             ->with('success', "Visit {$visit->visit_code} berhasil disimpan.");
@@ -221,6 +223,8 @@ class VisitController extends Controller
             $request->user(),
             $request->ip()
         );
+
+        app(\App\Services\GoogleCalendarService::class)->syncVisitEvent($visit);
 
         return redirect()
             ->route('visits.index')
@@ -261,6 +265,8 @@ class VisitController extends Controller
             $request->user(),
             $request->ip()
         );
+
+        app(\App\Services\GoogleCalendarService::class)->syncVisitEvent($visit->fresh());
 
         return redirect()
             ->route('visits.index')
