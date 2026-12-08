@@ -353,7 +353,6 @@ class GoogleSheetsSyncService
                 'account_status' => $accountStatus !== '' ? mb_substr($accountStatus, 0, 50) : null,
                 'lead_since' => $leadSince,
                 'is_active' => $isActive,
-                'is_demo' => false,
                 'updated_at' => $now,
                 'created_at' => $now,
             ];
