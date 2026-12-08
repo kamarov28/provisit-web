@@ -9,6 +9,11 @@ class ActionPlan extends Model
 {
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'due_date' => 'date:Y-m-d',
+        'completed_at' => 'datetime',
+    ];
+
     public function visit(): BelongsTo
     {
         return $this->belongsTo(Visit::class);

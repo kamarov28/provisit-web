@@ -41,6 +41,8 @@ class UpsertVisitRequest extends FormRequest
             'customer_id' => 'required|exists:customers,id',
             'customer_pic_id' => 'nullable|exists:customer_pics,id',
             'support_marketing' => 'nullable|array',
+            'companion_sales' => 'nullable|array',
+            'companion_sales.*' => 'string|max:20',
             'support_marketing.*' => [
                 'string',
                 Rule::in($allowedSupportInitials),
@@ -74,7 +76,7 @@ class UpsertVisitRequest extends FormRequest
             'action_plans.*.task_description' => 'required|string',
             'action_plans.*.owner_user_id' => 'nullable|exists:users,id',
             'action_plans.*.due_date' => 'nullable|date',
-            'action_plans.*.priority' => 'nullable|string',
+            'action_plans.*.priority' => ['nullable', 'string', Rule::in(['Low', 'Normal', 'High', 'Urgent'])],
         ];
     }
 

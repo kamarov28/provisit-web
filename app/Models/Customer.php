@@ -9,6 +9,11 @@ class Customer extends Model
 {
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'is_active' => 'boolean',
+        'lead_since' => 'date:Y-m-d',
+    ];
+
     public function pics(): HasMany
     {
         return $this->hasMany(CustomerPic::class);

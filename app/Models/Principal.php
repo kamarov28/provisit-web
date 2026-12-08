@@ -9,6 +9,10 @@ class Principal extends Model
 {
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
+
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);

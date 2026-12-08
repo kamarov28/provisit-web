@@ -40,6 +40,8 @@ class MasterDataController extends Controller
             'is_active' => true,
         ]);
 
+        $this->clearMasterCache();
+
         return redirect()
             ->route('visits.index')
             ->with('success', "Customer {$customer->name} berhasil ditambahkan.");
@@ -65,6 +67,8 @@ class MasterDataController extends Controller
             'email' => $validated['email'] ?? null,
             'is_primary' => false,
         ]);
+
+        $this->clearMasterCache();
 
         return redirect()
             ->route('visits.index')
@@ -95,6 +99,8 @@ class MasterDataController extends Controller
             'is_active' => true,
         ]);
 
+        $this->clearMasterCache();
+
         return redirect()
             ->route('visits.index')
             ->with('success', "Produk {$product->catalogue} berhasil ditambahkan.");
@@ -119,7 +125,9 @@ class MasterDataController extends Controller
                 . "{$summary['customers_synced']} customer, "
                 . "{$summary['pics_synced']} PIC.";
 
-            return redirect()
+            $this->clearMasterCache();
+
+        return redirect()
                 ->route('visits.index')
                 ->with('success', $msg);
         } catch (Throwable $e) {
@@ -130,5 +138,13 @@ class MasterDataController extends Controller
         } finally {
             $lock->release();
         }
+    }
+
+    private function clearMasterCache(): void
+    {
+        Cache::forget('provisit:master:customers');
+        Cache::forget('provisit:master:principals');
+        Cache::forget('provisit:master:sales_users');
+        Cache::forget('provisit:master:support_users');
     }
 }

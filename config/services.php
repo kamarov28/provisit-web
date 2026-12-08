@@ -46,7 +46,7 @@ return [
         'send_invites' => env('GOOGLE_CALENDAR_SEND_INVITES', false),
     ],
     'google_sheets' => [
-        'credentials' => env('GOOGLE_SHEETS_CREDENTIALS', 'storage/app/google/service-account.json'),
+        'credentials' => env('GOOGLE_SHEETS_CREDENTIALS', storage_path('app/google/service-account.json')),
         'product_master_id' => env('SHEET_PRODUCT_MASTER_ID', '1a382oFo39r2ck0kT5W3wVuHaC6DUvEBDVYcwT9rtsVQ'),
         'pricelist_id' => env('SHEET_PRICELIST_ID'),
         'customer_id' => env('SHEET_CUSTOMER_ID'),

@@ -9,6 +9,11 @@ class Product extends Model
 {
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'is_active' => 'boolean',
+        'harga_pl' => 'decimal:2',
+    ];
+
     public function principal(): BelongsTo
     {
         return $this->belongsTo(Principal::class);

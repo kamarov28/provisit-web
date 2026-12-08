@@ -23,22 +23,6 @@ class ImportGoogleSheetsData extends Command
 
     public function handle()
     {
-        $autoload = 'C:/laragon/www/mockup-prolabios/vendor/autoload.php';
-        if (! file_exists($autoload)) {
-            $this->error('Composer vendor autoload not found in mockup-prolabios');
-
-            return 1;
-        }
-        require_once $autoload;
-        spl_autoload_register(function ($class) {
-            if (str_starts_with($class, 'App\\Models\\')) {
-                $file = 'C:/laragon/www/provisit-web/'.str_replace('\\', '/', $class).'.php';
-                if (file_exists($file)) {
-                    require_once $file;
-                }
-            }
-        }, true, true);
-
         $backendFile = 'C:/laragon/www/PROvisit/PROVisit_Backend_DB_v1.0.xlsx';
         $customerFile = 'C:/laragon/www/PROvisit/DATABASE_CUSTOMER_v1.0.xlsx';
         $productFile = 'C:/laragon/www/PROvisit/DATABASE_PRODUCT_v1.0.xlsx';

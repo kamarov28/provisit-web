@@ -31,9 +31,28 @@
     let isSubmitting = $state(false);
     let formError = $state('');
 
+    function toLocalDateStr(d = new Date()) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function createEmptyReview() {
+        return {
+            principal_id: '',
+            principal_name: '',
+            exposure_type: 'Introduction',
+            opportunity_status: 'Interested',
+            notes: '',
+            productSearch: '',
+            productResults: [],
+            productLoading: false,
+            productError: '',
+            products: []
+        };
+    }
+
     // Step 1: Info Kunjungan
     let formTitle = $state('');
-    let formDate = $state(new Date().toISOString().split('T')[0]);
+    let formDate = $state(toLocalDateStr());
     let formStartTime = $state('10:00');
     let formVisitType = $state('Offline Visit');
     let formVisitPurpose = $state('Product Introduction / Presentation');
@@ -56,7 +75,7 @@
 
     // Step 2: Principal Reviews
     let formReviews = $state([
-        { principal_id: '', principal_name: '', exposure_type: 'Introduction', opportunity_status: 'Interested', notes: '', products: [] }
+        createEmptyReview()
     ]);
 
     // Step 3: Follow up & Hasil
@@ -107,7 +126,7 @@
         currentStep = 1;
         formError = '';
         formTitle = '';
-        formDate = initialDate || new Date().toISOString().split('T')[0];
+        formDate = initialDate || toLocalDateStr();
         formStartTime = '10:00';
         formVisitType = 'Offline Visit';
         formVisitPurpose = 'Product Introduction / Presentation';
@@ -121,7 +140,7 @@
         formPrevisitNotes = '';
         formStatus = 'Planned';
         formReviews = [
-            { principal_id: '', principal_name: '', exposure_type: 'Introduction', opportunity_status: 'Interested', notes: '', products: [] }
+            createEmptyReview()
         ];
         formPostvisitResult = '';
         formActionPlans = [
@@ -139,7 +158,7 @@
         formError = options.notice || '';
 
         formTitle = visit.title || '';
-        formDate = visit.visit_date ? String(visit.visit_date).substring(0, 10) : new Date().toISOString().split('T')[0];
+        formDate = visit.visit_date ? String(visit.visit_date).substring(0, 10) : toLocalDateStr();
         formStartTime = visit.start_time ? String(visit.start_time).substring(0, 5) : '10:00';
         formVisitType = visit.visit_type || 'Offline Visit';
         formVisitPurpose = visit.visit_purpose || 'Product Introduction / Presentation';
@@ -178,7 +197,7 @@
             }));
         } else {
             formReviews = [
-                { principal_id: '', principal_name: '', exposure_type: 'Introduction', opportunity_status: 'Interested', notes: '', products: [] }
+                createEmptyReview()
             ];
         }
 
@@ -208,7 +227,7 @@
         formError = '';
 
         formTitle = `${visit.title} (Follow-up)`;
-        formDate = new Date().toISOString().split('T')[0];
+        formDate = toLocalDateStr();
         formStartTime = visit.start_time ? String(visit.start_time).substring(0, 5) : '10:00';
         formVisitType = visit.visit_type || 'Offline Visit';
         formVisitPurpose = 'Follow-up / Relationship';
@@ -247,7 +266,7 @@
             }));
         } else {
             formReviews = [
-                { principal_id: '', principal_name: '', exposure_type: 'Introduction', opportunity_status: 'Interested', notes: '', products: [] }
+                createEmptyReview()
             ];
         }
 
@@ -281,7 +300,6 @@
         const code = String(initial || '').trim().toUpperCase();
         if (!code || code === 'NONE') {
             formSupportMarketing = [];
-        formCompanionSales = [];
             return;
         }
 
@@ -473,13 +491,13 @@
     function setQuickDate(days) {
         const d = new Date();
         d.setDate(d.getDate() + days);
-        formDate = d.toISOString().split('T')[0];
+        formDate = toLocalDateStr(d);
     }
 
     function addReviewItem() {
         formReviews = [
             ...formReviews,
-            { principal_id: '', principal_name: '', exposure_type: 'Introduction', opportunity_status: 'Interested', notes: '', products: [] }
+            createEmptyReview()
         ];
     }
 
@@ -1258,7 +1276,7 @@
                                             <option value="Normal">Normal</option>
                                             <option value="Low">Low</option>
                                             <option value="High">High</option>
-                                            <option value="Critical">Critical</option>
+                                            <option value="Urgent">Urgent</option>
                                         </select>
                                     </div>
                                 </div>

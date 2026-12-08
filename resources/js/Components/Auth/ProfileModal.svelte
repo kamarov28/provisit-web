@@ -85,18 +85,21 @@
     }
 
     export function close() {
+        if (previewUrl?.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
         isOpen = false;
     }
 
     function handleFileChange(e) {
         const file = e.target.files?.[0];
         if (!file) return;
+        if (previewUrl?.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
         profileForm.avatar = file;
         profileForm.remove_avatar = false;
         previewUrl = URL.createObjectURL(file);
     }
 
     function handleRemoveAvatar() {
+        if (previewUrl?.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
         profileForm.avatar = null;
         profileForm.remove_avatar = true;
         previewUrl = null;

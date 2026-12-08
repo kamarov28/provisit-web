@@ -43,6 +43,10 @@
         }
     });
 
+    $effect(() => {
+        onEditingChange?.(isQuickEditing);
+    });
+
     function startQuickEdit() {
         if (!visit) return;
         quickPrevisitNotes = visit.previsit_notes || '';
@@ -134,7 +138,7 @@
 
     function isPlanOverdue(plan) {
         if (!plan.due_date || plan.status === 'Completed' || plan.status === 'Cancelled') return false;
-        const todayStr = new Date().toISOString().split('T')[0];
+        const now = new Date(); const todayStr = `--`;
         return String(plan.due_date).substring(0, 10) < todayStr;
     }
 
