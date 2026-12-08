@@ -68,7 +68,6 @@
     let formCustomerPicId = $state('');
     let formSalesUserId = $state('');
     let formSupportMarketing = $state([]);
-    let formCompanionSales = $state([]);
     let formAgenda = $state('');
     let formPrevisitNotes = $state('');
     let formStatus = $state('Planned');
@@ -135,7 +134,6 @@
         formCustomerPicId = '';
         formSalesUserId = '';
         formSupportMarketing = [];
-        formCompanionSales = [];
         formAgenda = '';
         formPrevisitNotes = '';
         formStatus = 'Planned';
@@ -169,9 +167,6 @@
         formSalesUserId = visit.primary_sales_user_id ? String(visit.primary_sales_user_id) : '';
         formSupportMarketing = Array.isArray(visit.support_marketing)
             ? visit.support_marketing.map(item => String(item).trim().toUpperCase()).filter(item => item && item !== 'NONE')
-            : [];
-        formCompanionSales = Array.isArray(visit.companion_sales)
-            ? visit.companion_sales.map(item => String(item).trim().toUpperCase()).filter(item => item && item !== 'NONE')
             : [];
 
         formAgenda = visit.agenda || '';
@@ -239,9 +234,6 @@
         formSupportMarketing = Array.isArray(visit.support_marketing)
             ? visit.support_marketing.map(item => String(item).trim().toUpperCase()).filter(item => item && item !== 'NONE')
             : [];
-        formCompanionSales = Array.isArray(visit.companion_sales)
-            ? visit.companion_sales.map(item => String(item).trim().toUpperCase()).filter(item => item && item !== 'NONE')
-            : [];
 
         formAgenda = visit.agenda || '';
         formPrevisitNotes = visit.previsit_notes || '';
@@ -286,8 +278,7 @@
     function toggleCompanionSales(initial) {
         const code = String(initial || '').trim().toUpperCase();
         if (!code || code === 'NONE') {
-            formCompanionSales = [];
-            return;
+                return;
         }
         if (formCompanionSales.includes(code)) {
             formCompanionSales = formCompanionSales.filter(item => item !== code);
@@ -596,7 +587,6 @@
             customer_id: formCustomerId,
             customer_pic_id: formCustomerPicId || null,
             support_marketing: formSupportMarketing,
-            companion_sales: formCompanionSales,
             agenda: formAgenda,
             previsit_notes: formPrevisitNotes,
             status: formStatus,
@@ -951,6 +941,27 @@
                                     />
                                 </div>
                             </div>
+                        </div>
+
+                        <div>
+                            <span class="block font-semibold text-slate-700 mb-1.5">Support Marketing (Opsional)</span>
+                            {#if supportMarketingUsers.length > 0}
+                                <div class="flex flex-wrap gap-1.5">
+                                    {#each supportMarketingUsers as sm}
+                                        {@const code = String(sm.initial || '').trim().toUpperCase()}
+                                        {@const active = formSupportMarketing.includes(code)}
+                                        <button
+                                            type="button"
+                                            onclick={() => toggleSupportMarketing(code)}
+                                            class="px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer {active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'}"
+                                        >
+                                            {code} — {sm.name}
+                                        </button>
+                                    {/each}
+                                </div>
+                            {:else}
+                                <p class="text-[11px] text-slate-400">Tidak ada data user support marketing.</p>
+                            {/if}
                         </div>
 
                         {#if !isEditing}

@@ -23,9 +23,8 @@ class VisitMutationService
     {
         $customer = Customer::findOrFail($validated['customer_id']);
         $pic = $this->resolveCustomerPic($customer, $validated['customer_pic_id'] ?? null);
-        $salesUserId = $this->resolveSalesUserId($customer);
+        $salesUserId = $this->resolveSalesUserId($customer) ?? $actor?->id;
         $supportMarketing = $this->normalizeInitialList($validated['support_marketing'] ?? []);
-        $companionSales = $this->normalizeInitialList($validated['companion_sales'] ?? []);
 
         return DB::transaction(function () use (
             $validated,
@@ -33,14 +32,18 @@ class VisitMutationService
             $pic,
             $salesUserId,
             $supportMarketing,
-            $companionSales,
             $actor,
             $ipAddress
         ) {
             [$productsByReview, $principalNames] = $this->validateAndLoadReviews($validated['principal_reviews']);
 
-            $countThisYear = Visit::whereYear('created_at', now()->year)->count() + 1;
-            $visitCode = 'VST-'.now()->year.'-'.str_pad($countThisYear, 6, '0', STR_PAD_LEFT);
+            $yearPrefix = 'VST-'.now()->year.'-';
+            $lastCode = Visit::where('visit_code', 'like', $yearPrefix.'%')
+                ->lockForUpdate()
+                ->orderByDesc('visit_code')
+                ->value('visit_code');
+            $nextNumber = $lastCode ? ((int) substr($lastCode, strlen($yearPrefix))) + 1 : 1;
+            $visitCode = $yearPrefix.str_pad((string) $nextNumber, 6, '0', STR_PAD_LEFT);
 
             $visit = Visit::create([
                 'visit_code' => $visitCode,
@@ -54,7 +57,6 @@ class VisitMutationService
                 'pic_position_snapshot' => $pic?->position,
                 'primary_sales_user_id' => $salesUserId,
                 'support_marketing' => $supportMarketing,
-                'companion_sales' => $companionSales,
                 'visit_type' => $validated['visit_type'],
                 'visit_purpose' => $validated['visit_purpose'] ?? 'Product Introduction / Presentation',
                 'agenda' => $validated['agenda'] ?? null,
@@ -67,7 +69,7 @@ class VisitMutationService
             ]);
 
             $this->syncVisitRelations($visit, $validated, $productsByReview, $principalNames, $salesUserId);
-            $this->calendarSync->syncVisit($visit);
+            DB::afterCommit(fn () => $this->calendarSync->syncVisit($visit->fresh()));
 
             AuditLog::create([
                 'user_id' => $actor?->id,
@@ -92,9 +94,8 @@ class VisitMutationService
     {
         $customer = Customer::findOrFail($validated['customer_id']);
         $pic = $this->resolveCustomerPic($customer, $validated['customer_pic_id'] ?? null);
-        $salesUserId = $this->resolveSalesUserId($customer);
+        $salesUserId = $this->resolveSalesUserId($customer) ?? $actor?->id;
         $supportMarketing = $this->normalizeInitialList($validated['support_marketing'] ?? []);
-        $companionSales = $this->normalizeInitialList($validated['companion_sales'] ?? []);
 
         $oldSnapshot = [
             'title' => $visit->title,
@@ -110,7 +111,6 @@ class VisitMutationService
             $pic,
             $salesUserId,
             $supportMarketing,
-            $companionSales,
             $oldSnapshot,
             $actor,
             $ipAddress
@@ -133,7 +133,6 @@ class VisitMutationService
                 'pic_position_snapshot' => $pic?->position,
                 'primary_sales_user_id' => $salesUserId,
                 'support_marketing' => $supportMarketing,
-                'companion_sales' => $companionSales,
                 'visit_type' => $validated['visit_type'],
                 'visit_purpose' => $validated['visit_purpose'] ?? 'Product Introduction / Presentation',
                 'agenda' => $validated['agenda'] ?? null,
@@ -151,7 +150,7 @@ class VisitMutationService
             $visit->actionPlans()->delete();
 
             $this->syncVisitRelations($visit, $validated, $productsByReview, $principalNames, $salesUserId);
-            $this->calendarSync->syncVisit($visit);
+            DB::afterCommit(fn () => $this->calendarSync->syncVisit($visit->fresh()));
 
             $newSnapshot = [
                 'title' => $visit->title,
@@ -186,7 +185,7 @@ class VisitMutationService
                 'updated_by' => $actor?->id,
             ]);
 
-            $this->calendarSync->syncVisit($visit);
+            DB::afterCommit(fn () => $this->calendarSync->syncVisit($visit->fresh()));
 
             AuditLog::create([
                 'user_id' => $actor?->id,
@@ -213,7 +212,7 @@ class VisitMutationService
                 'updated_by' => $actor?->id,
             ]);
 
-            $this->calendarSync->syncVisit($visit);
+            DB::afterCommit(fn () => $this->calendarSync->syncVisit($visit->fresh()));
 
             AuditLog::create([
                 'user_id' => $actor?->id,
@@ -298,9 +297,7 @@ class VisitMutationService
             ->first();
 
         if (! $salesUser) {
-            throw ValidationException::withMessages([
-                'customer_id' => "PIC Sales dengan initial {$salesInitial} tidak ditemukan atau tidak aktif.",
-            ]);
+            return null;
         }
 
         return $salesUser->id;
