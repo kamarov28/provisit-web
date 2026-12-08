@@ -11,6 +11,7 @@ class Product extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
+        'is_demo' => 'boolean',
         'harga_pl' => 'decimal:2',
     ];
 

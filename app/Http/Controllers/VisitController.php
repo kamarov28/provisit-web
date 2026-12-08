@@ -174,20 +174,24 @@ class VisitController extends Controller
         $validated = $request->validate([
             'principal_id' => 'required|integer|exists:principals,id',
             'q' => 'required|string|min:2|max:100',
+            'source' => ['nullable', 'string', Rule::in(['all', 'regular', 'demo'])],
         ]);
 
         $term = addcslashes(trim($validated['q']), '%_\\');
+        $source = $validated['source'] ?? 'all';
 
         $products = Product::query()
             ->where('principal_id', $validated['principal_id'])
             ->where('is_active', true)
+            ->when($source === 'demo', fn ($q) => $q->where('is_demo', true))
+            ->when($source === 'regular', fn ($q) => $q->where('is_demo', false))
             ->where(function ($query) use ($term) {
                 $query->where('catalogue', 'like', "%{$term}%")
                     ->orWhere('description', 'like', "%{$term}%");
             })
             ->orderBy('catalogue')
             ->limit(20)
-            ->get(['id', 'principal_id', 'catalogue', 'name', 'description']);
+            ->get(['id', 'principal_id', 'catalogue', 'name', 'description', 'is_demo', 'demo_status']);
 
         return response()->json($products);
     }

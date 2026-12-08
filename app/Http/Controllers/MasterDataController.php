@@ -38,6 +38,8 @@ class MasterDataController extends Controller
             'city' => $validated['city'] ?? null,
             'phone' => $validated['phone'] ?? null,
             'is_active' => true,
+            'is_demo' => (bool) ($validated['is_demo'] ?? false),
+            'demo_status' => ! empty($validated['is_demo']) ? 'Available' : null,
         ]);
 
         $this->clearMasterCache();
@@ -87,6 +89,7 @@ class MasterDataController extends Controller
             'description' => 'required|string|max:255',
             'category' => 'nullable|string|max:100',
             'unit' => 'nullable|string|max:50',
+            'is_demo' => 'nullable|boolean',
         ]);
 
         $product = Product::create([
@@ -97,6 +100,8 @@ class MasterDataController extends Controller
             'category' => $validated['category'] ?? null,
             'unit' => $validated['unit'] ?? null,
             'is_active' => true,
+            'is_demo' => (bool) ($validated['is_demo'] ?? false),
+            'demo_status' => ! empty($validated['is_demo']) ? 'Available' : null,
         ]);
 
         $this->clearMasterCache();

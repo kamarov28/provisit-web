@@ -42,6 +42,7 @@
             exposure_type: 'Introduction',
             opportunity_status: 'Interested',
             notes: '',
+            productSource: 'regular',
             productSearch: '',
             productResults: [],
             productLoading: false,
@@ -180,13 +181,15 @@
                 exposure_type: rev.exposure_type || 'Introduction',
                 opportunity_status: rev.opportunity_status || 'Interested',
                 notes: rev.notes || '',
-                productSearch: '',
+                productSource: 'regular',
+            productSearch: '',
                 productResults: [],
                 productLoading: false,
                 productError: '',
                 products: (rev.products || []).map(prod => ({
                     product_id: prod.product_id,
                     catalogue: prod.product_catalogue,
+                    is_demo: Boolean(prod.product?.is_demo),
                     description: prod.product_description_snapshot || ''
                 }))
             }));
@@ -246,13 +249,15 @@
                 exposure_type: 'Follow-up',
                 opportunity_status: rev.opportunity_status || 'Interested',
                 notes: '',
-                productSearch: '',
+                productSource: 'regular',
+            productSearch: '',
                 productResults: [],
                 productLoading: false,
                 productError: '',
                 products: (rev.products || []).map(prod => ({
                     product_id: prod.product_id,
                     catalogue: prod.product_catalogue,
+                    is_demo: Boolean(prod.product?.is_demo),
                     description: prod.product_description_snapshot || ''
                 }))
             }));
@@ -400,7 +405,8 @@
             try {
                 const params = new URLSearchParams({
                     principal_id: principalId,
-                    q: query
+                    q: query,
+                    source: review.productSource || 'regular'
                 });
 
                 const response = await fetch(`/products/search?${params}`, {
@@ -454,7 +460,7 @@
         const catalogue = String(product.catalogue || '').trim().toLowerCase();
 
         const duplicate = (review.products || []).some(item =>
-            String(item.catalogue || '').trim().toLowerCase() === catalogue
+            String(item.product_id) === String(product.id)
         );
 
         if (duplicate) return;
@@ -464,7 +470,8 @@
             {
                 product_id: String(product.id),
                 catalogue: product.catalogue,
-                description: product.description || product.name || ''
+                description: product.description || product.name || '',
+                is_demo: Boolean(product.is_demo)
             }
         ];
 
@@ -1110,13 +1117,30 @@
                                         </div>
 
                                         {#if review.principal_id}
+                                            <div class="flex items-center gap-1.5 mb-2">
+                                                <button
+                                                    type="button"
+                                                    onclick={() => { review.productSource = 'regular'; searchProducts(review); }}
+                                                    class="px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer {(review.productSource || 'regular') === 'regular' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}"
+                                                >
+                                                    Katalog Reguler
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onclick={() => { review.productSource = 'demo'; searchProducts(review); }}
+                                                    class="px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer {review.productSource === 'demo' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}"
+                                                >
+                                                    Produk Demo
+                                                </button>
+                                            </div>
+
                                             <input
                                                 id="productSearch{index}"
                                                 type="text"
                                                 bind:value={review.productSearch}
                                                 oninput={() => searchProducts(review)}
                                                 autocomplete="off"
-                                                placeholder="Cari Catalogue atau Description (min. 2 karakter)..."
+                                                placeholder={(review.productSource || 'regular') === 'demo' ? 'Cari Produk Demo (Catalogue / Nama)...' : 'Cari Catalogue atau Description (min. 2 karakter)...'}
                                                 class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-slate-400 bg-white"
                                             />
 
@@ -1132,7 +1156,7 @@
                                                             onclick={() => addReviewProduct(review, product)}
                                                             class="w-full px-3 py-2 text-left border-b border-slate-100 last:border-0 hover:bg-slate-50"
                                                         >
-                                                            <span class="block font-semibold text-slate-800">{product.catalogue}</span>
+                                                            <div class="flex items-center gap-1.5"><span class="font-semibold text-slate-800">{product.catalogue}</span>{#if product.is_demo}<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800 uppercase">Demo</span>{/if}</div>
                                                             <span class="block text-[10px] text-slate-500">{product.description || product.name}</span>
                                                         </button>
                                                     {/each}
@@ -1152,7 +1176,7 @@
                                             {#each review.products as product}
                                                 <div class="flex items-start justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
                                                     <div class="min-w-0">
-                                                        <span class="block text-xs font-semibold text-slate-800">{product.catalogue}</span>
+                                                        <div class="flex items-center gap-1.5"><span class="text-xs font-semibold text-slate-800">{product.catalogue}</span>{#if product.is_demo}<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800 uppercase">Demo</span>{/if}</div>
                                                         <span class="block text-[10px] text-slate-500">{product.description}</span>
                                                     </div>
 

@@ -49,6 +49,8 @@ return [
         'credentials' => env('GOOGLE_SHEETS_CREDENTIALS', storage_path('app/google/service-account.json')),
         'product_master_id' => env('SHEET_PRODUCT_MASTER_ID', '1a382oFo39r2ck0kT5W3wVuHaC6DUvEBDVYcwT9rtsVQ'),
         'pricelist_id' => env('SHEET_PRICELIST_ID'),
+        'demo_product_id' => env('SHEET_DEMO_PRODUCT_ID'),
+        'demo_product_range' => env('SHEET_DEMO_PRODUCT_RANGE', 'Demo_Product_DB!A1:Z'),
         'customer_id' => env('SHEET_CUSTOMER_ID'),
     ],
 

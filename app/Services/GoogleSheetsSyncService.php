@@ -42,6 +42,7 @@ class GoogleSheetsSyncService
         $sheets = $this->makeSheetsClient();
 
         $productStats = $this->syncProducts($sheets);
+        $demoStats = $this->syncDemoProducts($sheets);
         $customerStats = $this->syncCustomersAndPics($sheets);
 
         $summary = [
@@ -50,6 +51,7 @@ class GoogleSheetsSyncService
             'triggered_by' => $triggeredBy,
             'duration_seconds' => round($startedAt->diffInMilliseconds(now('Asia/Jakarta')) / 1000, 2),
             'products_synced' => $productStats['products'],
+            'demo_products_synced' => $demoStats['products'],
             'principals_synced' => $productStats['principals'],
             'customers_synced' => $customerStats['customers'],
             'pics_synced' => $customerStats['pics'],
@@ -116,7 +118,7 @@ class GoogleSheetsSyncService
             throw new RuntimeException('Header CATALOGUE atau DESCRIPTION tidak ditemukan di sheet PL_2026_DB.');
         }
 
-        $principalMap = Principal::pluck('id', 'name')->all();
+        $principalMap = Principal::all(['id', 'name'])->mapWithKeys(fn ($p) => [mb_strtolower(trim($p->name)) => $p->id])->all();
         $now = now();
         $upsertRows = [];
 
@@ -171,6 +173,7 @@ class GoogleSheetsSyncService
                 'unit' => $kemasan ?: null,
                 'harga_pl' => $harga,
                 'is_active' => $isActive,
+                'is_demo' => false,
                 'updated_at' => $now,
                 'created_at' => $now,
             ];
@@ -180,7 +183,7 @@ class GoogleSheetsSyncService
         foreach (array_chunk($items, 500) as $chunk) {
             Product::upsert(
                 $chunk,
-                ['catalogue'],
+                ['catalogue', 'is_demo'],
                 [
                     'principal_id',
                     'principal_grouping',
@@ -202,6 +205,107 @@ class GoogleSheetsSyncService
             'products' => count($items),
             'principals' => count($principalMap),
         ];
+    }
+
+    private function syncDemoProducts(Sheets $sheets): array
+    {
+        $demoSheetId = (string) config('services.google_sheets.demo_product_id');
+        if ($demoSheetId === '' || $demoSheetId === 'ISI_ID_SPREADSHEET_DEMO_PRODUCT_DI_SINI') {
+            return ['products' => 0];
+        }
+
+        $range = (string) config('services.google_sheets.demo_product_range', 'Demo_Product_DB!A1:Z');
+        $rows = $this->fetchRange($sheets, $demoSheetId, $range);
+        if (count($rows) < 2) {
+            return ['products' => 0];
+        }
+
+        $headers = $this->mapHeaders($rows[0]);
+        $idxCat = $headers['CATALOGUE NUMBER'] ?? ($headers['CATALOGUE'] ?? ($headers['KODE KATALOG'] ?? null));
+        $idxDesc = $headers['NAMA BARANG'] ?? ($headers['DESCRIPTION'] ?? ($headers['NAMA PRODUK'] ?? ($headers['PRODUCT NAME'] ?? null)));
+        $idxKemasan = $headers['KEMASAN'] ?? ($headers['UNIT'] ?? null);
+        $idxPrincipal = $headers['PRINCIPAL'] ?? null;
+        $idxPG = $headers['PRINCIPAL GROUPING'] ?? null;
+        $idxCategory = $headers['KATEGORI'] ?? ($headers['PRODUCT CATEGORY'] ?? ($headers['CATEGORY'] ?? null));
+        $idxFunc = $headers['FUNCTION'] ?? null;
+        $idxStatus = $headers['STATUS'] ?? ($headers['DEMO_STATUS'] ?? ($headers['PRODUCT_STATUS'] ?? null));
+
+        if ($idxCat === null || $idxDesc === null) {
+            throw new RuntimeException('Header CATALOGUE atau DESCRIPTION tidak ditemukan di sheet Produk Demo.');
+        }
+
+        $principalMap = Principal::all(['id', 'name'])->mapWithKeys(fn ($p) => [mb_strtolower(trim($p->name)) => $p->id])->all();
+        $now = now();
+        $upsertRows = [];
+
+        for ($i = 1; $i < count($rows); $i++) {
+            $row = $rows[$i];
+            $catalogue = $this->normalizeCatalogue($row[$idxCat] ?? '');
+            if ($catalogue === '') {
+                continue;
+            }
+
+            $description = trim((string) ($row[$idxDesc] ?? '')) ?: $catalogue;
+            $kemasan = $idxKemasan !== null ? trim((string) ($row[$idxKemasan] ?? '')) : null;
+            $principalName = $idxPrincipal !== null ? trim((string) ($row[$idxPrincipal] ?? '')) : '';
+            $pg = $idxPG !== null ? trim((string) ($row[$idxPG] ?? '')) : null;
+            $category = $idxCategory !== null ? trim((string) ($row[$idxCategory] ?? '')) : null;
+            $func = $idxFunc !== null ? trim((string) ($row[$idxFunc] ?? '')) : null;
+            $statusRaw = $idxStatus !== null ? trim((string) ($row[$idxStatus] ?? '')) : '';
+
+            $principalId = null;
+            if ($principalName !== '') {
+                if (! isset($principalMap[$principalName])) {
+                    $p = Principal::firstOrCreate(['name' => $principalName], ['is_active' => true]);
+                    $principalMap[$principalName] = $p->id;
+                }
+                $principalId = $principalMap[$principalName];
+            }
+
+            $statusLower = strtolower($statusRaw);
+            $isActive = ! str_contains($statusLower, 'not')
+                && ! str_contains($statusLower, 'discontinue')
+                && ! str_contains($statusLower, 'inactive');
+
+            $upsertRows[$catalogue] = [
+                'catalogue' => $catalogue,
+                'principal_id' => $principalId,
+                'principal_grouping' => $pg ?: null,
+                'name' => mb_substr($description, 0, 255),
+                'description' => $description,
+                'category' => $category ?: null,
+                'product_function' => $func ?: null,
+                'unit' => $kemasan ?: null,
+                'harga_pl' => null,
+                'is_active' => $isActive,
+                'is_demo' => true,
+                'demo_status' => $statusRaw !== '' ? mb_substr($statusRaw, 0, 50) : 'Available',
+                'updated_at' => $now,
+                'created_at' => $now,
+            ];
+        }
+
+        $items = array_values($upsertRows);
+        foreach (array_chunk($items, 500) as $chunk) {
+            Product::upsert(
+                $chunk,
+                ['catalogue', 'is_demo'],
+                [
+                    'principal_id',
+                    'principal_grouping',
+                    'name',
+                    'description',
+                    'category',
+                    'product_function',
+                    'unit',
+                    'is_active',
+                    'demo_status',
+                    'updated_at',
+                ]
+            );
+        }
+
+        return ['products' => count($items)];
     }
 
     private function syncCustomersAndPics(Sheets $sheets): array
@@ -249,6 +353,7 @@ class GoogleSheetsSyncService
                 'account_status' => $accountStatus !== '' ? mb_substr($accountStatus, 0, 50) : null,
                 'lead_since' => $leadSince,
                 'is_active' => $isActive,
+                'is_demo' => false,
                 'updated_at' => $now,
                 'created_at' => $now,
             ];

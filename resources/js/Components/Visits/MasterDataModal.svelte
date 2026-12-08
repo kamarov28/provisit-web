@@ -43,6 +43,7 @@
     let prodDescription = $state('');
     let prodCategory = $state('');
     let prodUnit = $state('');
+    let prodIsDemo = $state(false);
 
     let uniqueSalesInitials = $derived.by(() => {
         const seen = new Set();
@@ -165,7 +166,8 @@
             catalogue: prodCatalogue,
             description: prodDescription,
             category: prodCategory,
-            unit: prodUnit
+            unit: prodUnit,
+            is_demo: prodIsDemo
         }, {
             preserveScroll: true,
             onSuccess: () => {
@@ -175,6 +177,7 @@
                 prodDescription = '';
                 prodCategory = '';
                 prodUnit = '';
+                prodIsDemo = false;
             },
             onError: (err) => {
                 isSubmitting = false;
@@ -306,6 +309,14 @@
                             </div>
                         </div>
 
+                        <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer select-none">
+                            <input type="checkbox" bind:checked={prodIsDemo} class="rounded border-slate-300 text-slate-900 focus:ring-slate-500" />
+                            <div>
+                                <span class="font-semibold text-slate-800 block">Tandai sebagai Produk Demo</span>
+                                <span class="text-[11px] text-slate-500">Produk akan muncul pada filter katalog Produk Demo saat mencatat visit.</span>
+                            </div>
+                        </label>
+
                         <div class="pt-2 flex justify-end gap-2">
                             <button type="button" onclick={close} class="px-3.5 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50">Tutup</button>
                             <button type="submit" disabled={isSubmitting} class="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-medium rounded-lg cursor-pointer">
@@ -351,6 +362,14 @@
                             </div>
                         </div>
 
+                        <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer select-none">
+                            <input type="checkbox" bind:checked={prodIsDemo} class="rounded border-slate-300 text-slate-900 focus:ring-slate-500" />
+                            <div>
+                                <span class="font-semibold text-slate-800 block">Tandai sebagai Produk Demo</span>
+                                <span class="text-[11px] text-slate-500">Produk akan muncul pada filter katalog Produk Demo saat mencatat visit.</span>
+                            </div>
+                        </label>
+
                         <div class="pt-2 flex justify-end gap-2">
                             <button type="button" onclick={close} class="px-3.5 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50">Tutup</button>
                             <button type="submit" disabled={isSubmitting} class="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-medium rounded-lg cursor-pointer">
@@ -388,6 +407,14 @@
                             <label for="mdProdDesc" class="block font-semibold text-slate-700 mb-1">Deskripsi Produk *</label>
                             <input id="mdProdDesc" type="text" required bind:value={prodDescription} placeholder="Contoh: Tryptic Soy Agar (TSA) 500g" class="w-full px-3 py-2 border border-slate-200 rounded-lg outline-none focus:border-slate-400" />
                         </div>
+
+                        <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer select-none">
+                            <input type="checkbox" bind:checked={prodIsDemo} class="rounded border-slate-300 text-slate-900 focus:ring-slate-500" />
+                            <div>
+                                <span class="font-semibold text-slate-800 block">Tandai sebagai Produk Demo</span>
+                                <span class="text-[11px] text-slate-500">Produk akan muncul pada filter katalog Produk Demo saat mencatat visit.</span>
+                            </div>
+                        </label>
 
                         <div class="pt-2 flex justify-end gap-2">
                             <button type="button" onclick={close} class="px-3.5 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50">Tutup</button>
