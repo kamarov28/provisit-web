@@ -75,7 +75,7 @@
         isSearchingCustomer = true;
         customerSearchTimer = setTimeout(async () => {
             try {
-                const res = await fetch(/customers/search?q=${encodeURIComponent(query)}, {
+                const res = await fetch('/customers/search?q=' + encodeURIComponent(query), {
                     headers: { 'Accept': 'application/json' }
                 });
                 searchedCustomers = res.ok ? await res.json() : [];
@@ -916,8 +916,10 @@
                                     />
                                     {#if formCustomerSearch.trim() && !formCustomerId}
                                         <div class="absolute z-30 mt-1 w-full max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg">
-                                            {#if filteredCustomers.length > 0}
-                                                {#each filteredCustomers as c}
+                                            {#if isSearchingCustomer}
+                                                <p class="px-3 py-3 text-xs text-slate-400">Mencari customer...</p>
+                                            {:else if searchedCustomers.length > 0}
+                                                {#each searchedCustomers as c}
                                                     <button
                                                         type="button"
                                                         onclick={() => selectCustomer(c)}
