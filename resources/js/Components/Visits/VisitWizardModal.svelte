@@ -59,13 +59,33 @@
     let formVisitPurpose = $state('Product Introduction / Presentation');
     let formCustomerId = $state('');
     let formCustomerSearch = $state('');
-    let filteredCustomers = $derived.by(() => {
-        const query = (formCustomerSearch ?? '').trim().toLocaleLowerCase();
-        if (query.length < 1) return [];
-        return customers
-            .filter(c => (c?.name ?? '').toLocaleLowerCase().includes(query))
-            .slice(0, 8);
-    });
+    let selectedCustomerObj = $state(null);
+    let searchedCustomers = $state([]);
+    let isSearchingCustomer = $state(false);
+    let customerSearchTimer;
+
+    function handleCustomerSearchInput() {
+        clearCustomerSelection();
+        clearTimeout(customerSearchTimer);
+        const query = (formCustomerSearch ?? '').trim();
+        if (query.length < 2) {
+            searchedCustomers = [];
+            return;
+        }
+        isSearchingCustomer = true;
+        customerSearchTimer = setTimeout(async () => {
+            try {
+                const res = await fetch(/customers/search?q=${encodeURIComponent(query)}, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                searchedCustomers = res.ok ? await res.json() : [];
+            } catch {
+                searchedCustomers = [];
+            } finally {
+                isSearchingCustomer = false;
+            }
+        }, 250);
+    }
     let formCustomerPicId = $state('');
     let formSalesUserId = $state('');
     let formSupportMarketing = $state([]);
@@ -108,16 +128,21 @@
         'No Signal', 'Interested', 'Sample', 'Demo', 'Quotation', 'Negotiation', 'Won', 'Lost'
     ];
 
+    let activeCustomerRecord = $derived(
+        selectedCustomerObj && String(selectedCustomerObj.id) === String(formCustomerId)
+            ? selectedCustomerObj
+            : customers.find(c => String(c.id) === String(formCustomerId)) || null
+    );
+
     let availablePics = $derived.by(() => {
         if (!formCustomerId) return [];
-        const cust = customers.find(c => String(c.id) === String(formCustomerId));
-        return cust && cust.pics ? cust.pics : [];
+        return activeCustomerRecord && activeCustomerRecord.pics ? activeCustomerRecord.pics : [];
     });
 
     let selectedSalesUser = $derived(
         salesUsers.find(
             u => String(u.initial || '').trim().toUpperCase() ===
-                String(customers.find(c => String(c.id) === String(formCustomerId))?.sales_initial || '').trim().toUpperCase()
+                String(activeCustomerRecord?.sales_initial || '').trim().toUpperCase()
         ) || null
     );
 
@@ -331,6 +356,7 @@
         );
 
         formCustomerId = String(customer.id);
+        selectedCustomerObj = customer;
         formCustomerSearch = customer.name;
         formCustomerPicId = '';
         formSalesUserId = matchedSalesUser ? String(matchedSalesUser.id) : '';
@@ -883,7 +909,7 @@
                                         id="formCustomerId"
                                         type="text"
                                         bind:value={formCustomerSearch}
-                                        oninput={clearCustomerSelection}
+                                        oninput={handleCustomerSearchInput}
                                         autocomplete="off"
                                         placeholder="Ketik nama customer atau institusi..."
                                         class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-slate-400 bg-white"

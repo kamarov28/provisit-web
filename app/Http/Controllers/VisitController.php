@@ -88,11 +88,7 @@ class VisitController extends Controller
                 ->select('id', 'name')
                 ->orderBy('name')
                 ->get()->values()),
-            'customers' => fn () => Cache::remember('provisit:master:customers', 900, fn () => Customer::where('is_active', true)
-                ->with(['pics:id,customer_id,name,position,phone,email'])
-                ->select('id', 'customer_code', 'name', 'sector', 'sales_initial')
-                ->orderBy('name')
-                ->get()->values()),
+            'customers' => [],
             'salesUsers' => fn () => Cache::remember('provisit:master:sales_users', 900, fn () => User::where('is_active', true)
                 ->whereIn('role', [
                     'sales',
@@ -167,6 +163,27 @@ class VisitController extends Controller
             'Content-Type' => 'text/calendar; charset=utf-8',
             'Content-Disposition' => "attachment; filename=\"{$visit->visit_code}.ics\"",
         ]);
+    }
+
+    public function customerSearch(\Illuminate\Http\Request $request)
+    {
+        $q = trim((string) $request->query('q', ''));
+        if (mb_strlen($q) < 2) {
+            return response()->json([]);
+        }
+
+        $customers = Customer::where('is_active', true)
+            ->where(function ($query) use ($q) {
+                $query->where('name', 'like', "%$q%")
+                      ->orWhere('customer_code', 'like', "%$q%");
+            })
+            ->with(['pics:id,customer_id,name,position,phone,email'])
+            ->select('id', 'customer_code', 'name', 'sector', 'sales_initial')
+            ->orderBy('name')
+            ->limit(15)
+            ->get();
+
+        return response()->json($customers);
     }
 
     public function productSearch(Request $request)

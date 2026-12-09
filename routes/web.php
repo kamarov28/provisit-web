@@ -30,6 +30,7 @@ Route::get('/visits/calendar.ics', [VisitController::class, 'calendarIcs'])
 Route::middleware('auth')->group(function () {
     Route::get('/', [VisitController::class, 'index'])->name('visits.index');
     Route::get('/visits/pulse', [VisitController::class, 'pulse'])->name('visits.pulse');
+    Route::get('/customers/search', [VisitController::class, 'customerSearch'])->name('customers.search');
     Route::get('/products/search', [VisitController::class, 'productSearch'])
         ->middleware('throttle:product-search')
         ->name('products.search');
