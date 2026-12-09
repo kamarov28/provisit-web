@@ -39,6 +39,7 @@ return [
         'enabled' => env('GOOGLE_CALENDAR_ENABLED', false),
         'credentials_path' => env('GOOGLE_CALENDAR_CREDENTIALS_PATH', storage_path('app/google-calendar-service-account.json')),
         'default_calendar_id' => env('GOOGLE_CALENDAR_ID'),
+        'marketing_calendar_id' => env('GOOGLE_MARKETING_CALENDAR_ID'),
         'team_calendars' => [
             'YES' => env('GOOGLE_CALENDAR_ID_YES'),
             'MOU' => env('GOOGLE_CALENDAR_ID_MOU'),
