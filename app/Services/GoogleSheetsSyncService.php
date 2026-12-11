@@ -135,8 +135,15 @@ class GoogleSheetsSyncService
             }
 
             $kemasan = $idxKemasan !== null ? trim((string) ($row[$idxKemasan] ?? '')) : null;
-            $principalName = $idxPrincipal !== null ? trim((string) ($row[$idxPrincipal] ?? '')) : '';
-            $pg = $idxPG !== null ? trim((string) ($row[$idxPG] ?? '')) : null;
+            $rawPrincipal = $idxPrincipal !== null
+    ? trim((string) ($row[$idxPrincipal] ?? ''))
+    : '';
+
+$pg = $idxPG !== null
+    ? trim((string) ($row[$idxPG] ?? ''))
+    : null;
+
+$principalName = $pg ?: $rawPrincipal;
             $statusRaw = $idxStatus !== null ? trim((string) ($row[$idxStatus] ?? '')) : '';
             $harga = $idxHarga !== null ? $this->parseHarga($row[$idxHarga] ?? null) : null;
 
@@ -247,8 +254,15 @@ class GoogleSheetsSyncService
 
             $description = trim((string) ($row[$idxDesc] ?? '')) ?: $catalogue;
             $kemasan = $idxKemasan !== null ? trim((string) ($row[$idxKemasan] ?? '')) : null;
-            $principalName = $idxPrincipal !== null ? trim((string) ($row[$idxPrincipal] ?? '')) : '';
-            $pg = $idxPG !== null ? trim((string) ($row[$idxPG] ?? '')) : null;
+            $rawPrincipal = $idxPrincipal !== null
+    ? trim((string) ($row[$idxPrincipal] ?? ''))
+    : '';
+
+$pg = $idxPG !== null
+    ? trim((string) ($row[$idxPG] ?? ''))
+    : null;
+
+$principalName = $pg ?: $rawPrincipal;
             $category = $idxCategory !== null ? trim((string) ($row[$idxCategory] ?? '')) : null;
             $func = $idxFunc !== null ? trim((string) ($row[$idxFunc] ?? '')) : null;
             $statusRaw = $idxStatus !== null ? trim((string) ($row[$idxStatus] ?? '')) : '';
@@ -536,3 +550,4 @@ class GoogleSheetsSyncService
         }
     }
 }
+
