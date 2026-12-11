@@ -85,6 +85,7 @@ class VisitController extends Controller
             'visits' => $visits,
             'stats' => $stats,
             'principals' => fn () => Cache::remember('provisit:master:principals', 900, fn () => Principal::where('is_active', true)
+                ->whereHas('products', fn ($q) => $q->where('is_active', true))
                 ->select('id', 'name')
                 ->orderBy('name')
                 ->get()->values()),
