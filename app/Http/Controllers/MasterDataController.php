@@ -22,12 +22,18 @@ class MasterDataController extends Controller
             'sector' => 'nullable|string|max:100',
             'city' => 'nullable|string|max:100',
             'phone' => 'nullable|string|max:50',
+            'is_demo' => 'nullable|boolean',
         ]);
 
         $code = trim((string) ($validated['customer_code'] ?? ''));
         if ($code === '') {
-            $nextNum = Customer::count() + 1;
+            $lastCode = Customer::where('customer_code', 'like', 'CUST-%')->orderByDesc('customer_code')->value('customer_code');
+            $nextNum = $lastCode ? ((int) substr($lastCode, 5)) + 1 : 1;
             $code = 'CUST-'.str_pad((string) $nextNum, 5, '0', STR_PAD_LEFT);
+            while (Customer::where('customer_code', $code)->exists()) {
+                $nextNum++;
+                $code = 'CUST-'.str_pad((string) $nextNum, 5, '0', STR_PAD_LEFT);
+            }
         }
 
         $customer = Customer::create([

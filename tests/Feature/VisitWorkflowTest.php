@@ -96,7 +96,7 @@ class VisitWorkflowTest extends TestCase
             ->has('visits')
             ->has('stats')
             ->has('principals', 1)
-            ->has('customers', 1)
+            ->has('customers', 0)
             ->has('salesUsers', 2)
             ->has('supportMarketingUsers', 1)
         );

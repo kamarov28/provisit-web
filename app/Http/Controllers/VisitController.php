@@ -173,10 +173,12 @@ class VisitController extends Controller
             return response()->json([]);
         }
 
+        $term = addcslashes($q, '%_\\');
+
         $customers = Customer::where('is_active', true)
-            ->where(function ($query) use ($q) {
-                $query->where('name', 'like', "%$q%")
-                      ->orWhere('customer_code', 'like', "%$q%");
+            ->where(function ($query) use ($term) {
+                $query->where('name', 'like', "%{$term}%")
+                      ->orWhere('customer_code', 'like', "%{$term}%");
             })
             ->with(['pics:id,customer_id,name,position,phone,email'])
             ->select('id', 'customer_code', 'name', 'sector', 'sales_initial')
@@ -417,6 +419,8 @@ class VisitController extends Controller
 
     public function toggleActionPlan(Request $request, ActionPlan $actionPlan)
     {
+        abort_if(! $actionPlan->visit, 404);
+
         Gate::authorize('update', $actionPlan->visit);
 
         $newStatus = $this->visitMutation->toggleActionPlan(

@@ -193,26 +193,36 @@ class CalendarSyncService
 
     private function getGoogleAccessToken(): ?string
     {
-        return Cache::remember('provisit_google_calendar_token', 3300, function () {
-            $creds = json_decode((string) @file_get_contents((string) config('services.google_calendar.credentials_path')), true);
-            if (empty($creds['client_email']) || empty($creds['private_key'])) {
-                return null;
-            }
+        $cached = Cache::get('provisit_google_calendar_token');
+        if (is_string($cached) && $cached !== '') {
+            return $cached;
+        }
 
-            $now = time();
-            $header = rtrim(strtr(base64_encode(json_encode(['alg' => 'RS256', 'typ' => 'JWT'])), '+/', '-_'), '=');
-            $claims = rtrim(strtr(base64_encode(json_encode(['iss' => $creds['client_email'], 'scope' => self::GOOGLE_SCOPE, 'aud' => self::GOOGLE_TOKEN_URI, 'iat' => $now, 'exp' => $now + 3600])), '+/', '-_'), '=');
-            $unsigned = "{$header}.{$claims}";
-            $sig = '';
-            if (! openssl_sign($unsigned, $sig, $creds['private_key'], OPENSSL_ALGO_SHA256)) {
-                return null;
-            }
+        $creds = json_decode((string) @file_get_contents((string) config('services.google_calendar.credentials_path')), true);
+        if (empty($creds['client_email']) || empty($creds['private_key'])) {
+            return null;
+        }
 
-            $jwt = $unsigned.'.'.rtrim(strtr(base64_encode($sig), '+/', '-_'), '=');
-            $res = Http::asForm()->post(self::GOOGLE_TOKEN_URI, ['grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion' => $jwt]);
+        $now = time();
+        $header = rtrim(strtr(base64_encode(json_encode(['alg' => 'RS256', 'typ' => 'JWT'])), '+/', '-_'), '=');
+        $claims = rtrim(strtr(base64_encode(json_encode(['iss' => $creds['client_email'], 'scope' => self::GOOGLE_SCOPE, 'aud' => self::GOOGLE_TOKEN_URI, 'iat' => $now, 'exp' => $now + 3600])), '+/', '-_'), '=');
+        $unsigned = "{$header}.{$claims}";
+        $sig = '';
+        if (! openssl_sign($unsigned, $sig, $creds['private_key'], OPENSSL_ALGO_SHA256)) {
+            return null;
+        }
 
-            return $res->successful() ? $res->json('access_token') : null;
-        });
+        $jwt = $unsigned.'.'.rtrim(strtr(base64_encode($sig), '+/', '-_'), '=');
+        $res = Http::asForm()->post(self::GOOGLE_TOKEN_URI, ['grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion' => $jwt]);
+
+        $token = $res->successful() ? $res->json('access_token') : null;
+        if (is_string($token) && $token !== '') {
+            Cache::put('provisit_google_calendar_token', $token, 3300);
+
+            return $token;
+        }
+
+        return null;
     }
 
     private function collectAttendees(Visit $visit): array

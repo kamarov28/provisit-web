@@ -126,7 +126,7 @@ class AuthTest extends TestCase
 
         $this->actingAs($salesB)
             ->patch("/visits/{$visitA->id}/status", ['status' => 'Confirmed'])
-            ->assertRedirect(route('visits.index'));
+            ->assertForbidden();
 
         $this->actingAs($this->marketingUser)
             ->patch("/visits/{$visitA->id}/status", ['status' => 'Confirmed'])
